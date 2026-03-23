@@ -1,11 +1,36 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/layout";
 import Dashboard from "./pages/Dashboard";
+import Compras from "./pages/Compras";
+import Inventario from "./pages/Inventario";
+import Listas from "./pages/Listas";
+import Proveedores from "./pages/Proveedores";
+import Productos from "./pages/Productos";
+import Login from "./pages/login";
 
 function App() {
     return (
-      <Layout>
-        <Dashboard />;
-      </Layout>
+      <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/*"
+              element={
+                <Layout>
+                  <Routes>
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/compras" element={<Compras />} />
+                    <Route path="/listas" element={<Listas />} />
+                    <Route path="/proveedores" element={<Proveedores />} />
+                    <Route path="/inventario" element={<Inventario />} />
+                    <Route path="/productos" element={<Productos />} />
+                  </Routes>
+                </Layout>
+              }
+            />
+          </Routes>
+       
+      </BrowserRouter>
+
     );
   }
 export default App;

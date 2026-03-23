@@ -1,0 +1,295 @@
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "../lib/supabase";
+
+type Props = {
+  onClose: () => void;
+  onProductoCreado: () => void;
+};
+
+export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props) {
+
+  const [codigo_barras, setCodigo] = useState("");
+  const [nombre, setNombre] = useState("");
+  const [piezas, setPiezas] = useState("");
+  const [impuesto, setImpuesto] = useState("IVA");
+  const [precioVenta, setPrecioVenta] = useState("");
+  const [precioMayoreo, setPrecioMayoreo] = useState("");
+  const [stockMinimo, setStockMinimo] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState(""); 
+  const codigoRef = useRef<HTMLInputElement>(null);
+  const nombreRef = useRef<HTMLInputElement>(null);
+  const piezasRef = useRef<HTMLInputElement>(null);
+  const impuestoRef = useRef<HTMLSelectElement>(null);
+  const precioVentaRef = useRef<HTMLInputElement>(null);
+  const precioMayoreoRef = useRef<HTMLInputElement>(null);
+  const stockMinimoRef = useRef<HTMLInputElement>(null);
+  const guardarRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    codigoRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+        if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [onClose]);
+
+  const validarCampos = () => {
+    if(
+        !codigo_barras ||
+        !nombre ||
+        !piezas ||
+        !precioVenta ||
+        !precioMayoreo ||
+        !stockMinimo
+    ) {
+        setErrorMsg("Debes llenar todos los campos");
+        return false;
+    }
+    setErrorMsg("");
+    return true;
+  }
+
+  const verficarCodigo = async () => {
+    const { data } = await supabase
+        .from("productos")
+        .select("id")
+        .eq("codigo_barras", codigo_barras)
+        .maybeSingle();
+    if (data) {
+        setErrorMsg("Este código ya está registrado")
+    }
+  };
+
+  const crearProducto = async () => {
+    if (!validarCampos()) return;
+
+    const { data: existente } = await supabase
+    .from("productos")
+    .select("id")
+    .eq("codigo_barras", codigo_barras)
+    .maybeSingle();
+
+    if (existente) {
+        setErrorMsg("Ya existe un producto con ese código de barras");
+        codigoRef.current?.focus();
+        return;
+    }
+
+    const { error } = await supabase
+      .from("productos")
+      .insert({
+        codigo_barras,
+        nombre,
+        piezas: Number(piezas),
+        impuesto,
+        precio_venta: Number(precioVenta),
+        precio_mayoreo: Number(precioMayoreo),
+        stock_minimo: Number(stockMinimo)
+      });
+
+    if (!error) {
+        setSuccessMsg("Producto guardado con éxito");
+        setErrorMsg("");
+        onProductoCreado();
+            setTimeout(() => {
+            setSuccessMsg("");
+        }, 2000);
+        
+        setCodigo("");
+        setNombre("");
+        setPiezas("");
+        setPrecioVenta("");
+        setPrecioMayoreo("");
+        setStockMinimo("");
+        codigoRef.current?.focus();
+    } else {
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    if (errorMsg) {
+        const timer = setTimeout(() => setErrorMsg(""), 3000);
+        return () => clearTimeout(timer);
+    }
+    }, [errorMsg]);
+
+  const handleEnter = (
+    e: React.KeyboardEvent,
+    nextRef: React.RefObject<HTMLInputElement | HTMLSelectElement | HTMLButtonElement | null>
+  ) => {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        nextRef.current?.focus();
+    }
+  };
+
+  return (
+    
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg">
+
+        {/* HEADER */}
+        
+        <div className="border-b px-6 py-4 flex justify-between items-start">
+            
+            <div>
+                <h2 className="text-xl font-semibold text-gray-800">
+                    Nuevo Producto
+                </h2>
+                <p className="text-sm text-gray-500">
+                    Agrega un nuevo producto al inventario
+                </p>
+            </div>
+            <button
+                onClick={onClose}
+                className="text-gray-400 hover:text-gray-600 text-x1 font-bold cursor-pointer"
+            >
+                X
+            </button>
+        </div>
+        {/* MENSAJES */}
+        <div className="px-6 pt-4">
+        {errorMsg && (
+            <div className="bg-red-100 text-red-700 p-3 rounded mb-2">
+            {errorMsg}
+            </div>
+        )}
+        </div>
+        {/* BODY */}
+        <div className="p-6 space-y-4">
+
+          <div>
+            <label className="text-sm text-gray-600">Código de barras</label>
+            <input
+              className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              value={codigo_barras}
+              ref={codigoRef}
+              placeholder="Clave"
+              onChange={(e) => setCodigo(e.target.value)}
+              onKeyDown={(e) => handleEnter(e, nombreRef)}
+              onBlur={verficarCodigo}
+            />
+          </div>
+
+          <div>
+            <label className="text-sm text-gray-600">Nombre</label>
+            <input
+              className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+              value={nombre}
+              ref={nombreRef}
+              placeholder="Nombre del producto"
+              onChange={(e) => setNombre(e.target.value)}
+              onKeyDown={(e) => handleEnter(e, piezasRef)}
+            />
+          </div>
+
+          {/* GRID */}
+          <div className="grid grid-cols-2 gap-4">
+
+            <div>
+              <label className="text-sm text-gray-600">Piezas por caja</label>
+              <input
+                type="number"
+                ref={piezasRef}
+                className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                value={piezas}
+                placeholder="Piezas"
+                onChange={(e) => setPiezas(e.target.value)}
+                onKeyDown={(e) => handleEnter(e, impuestoRef)}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600">Impuesto</label>
+              <select
+                className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                value={impuesto}
+                ref={impuestoRef}
+                onChange={(e) => setImpuesto(e.target.value)}
+                onKeyDown={(e) => handleEnter(e, precioVentaRef)}
+              >
+                <option value="IVA">IVA</option>
+                <option value="ISR">ISR</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600">Precio Venta</label>
+              <input
+                type="number"
+                ref={precioVentaRef}
+                className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                value={precioVenta}
+                placeholder="Precio Venta"
+                onChange={(e) => setPrecioVenta(e.target.value)}
+                onKeyDown={(e) => handleEnter(e, precioMayoreoRef)}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600">Precio Mayoreo</label>
+              <input
+                type="number"
+                ref={precioMayoreoRef}
+                className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                value={precioMayoreo}
+                placeholder="Precio Mayoreo"
+                onChange={(e) => setPrecioMayoreo(e.target.value)}
+                onKeyDown={(e) => handleEnter(e, stockMinimoRef)}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600">Stock mínimo</label>
+              <input
+                type="number"
+                ref={stockMinimoRef}
+                className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                value={stockMinimo}
+                placeholder="Min Stock"
+                onChange={(e) => setStockMinimo(e.target.value)}
+                onKeyDown={(e) => handleEnter(e, guardarRef)}
+              />
+            </div>
+
+          </div>
+
+        </div>
+
+        {/* FOOTER */}
+        <div className="border-t px-6 py-4 flex justify-end gap-3">
+
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg border hover:bg-gray-100 cursor-pointer"
+          >
+            Cancelar
+          </button>
+
+          <button
+            ref={guardarRef}
+            onClick={crearProducto}
+            className="px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+          >
+            Guardar Producto
+          </button>
+
+        </div>
+
+      </div>
+      {successMsg && (
+        <div className="fixed top-5 right-5 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg animate-fade-in">
+            {successMsg}
+        </div>
+        )}
+
+    </div>
+    
+  );
+}

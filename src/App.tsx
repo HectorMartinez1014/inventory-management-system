@@ -7,10 +7,12 @@ import Listas from "./pages/Listas";
 import Proveedores from "./pages/Proveedores";
 import Productos from "./pages/Productos";
 import Login from "./pages/login";
+import { Toaster } from "react-hot-toast";
 
 function App() {
     return (
       <BrowserRouter>
+        <Toaster position="top-right"/>
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/*"

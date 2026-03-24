@@ -1,15 +1,66 @@
 import type { Producto, PrecioProveedor } from "../types";
 import { supabase } from "../lib/supabase";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 
 type Props = {
     producto: Producto;
     onClose: () => void;
+    onUpdated: () => void;
 }
 
-export default function ModalDetalleProducto({ producto, onClose }: Props) {
+export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Props) {
     const [precios, setPrecios] = useState<PrecioProveedor[]>([]);
+    const [editando, setEditando] = useState(false);
+    const [loading, setLoading] = useState(false);  
     
+    const mapProductoToForm = (producto: Producto) => ({
+        nombre: producto.nombre,
+        codigo_barras: producto.codigo_barras,
+        piezas: producto.piezas,
+        impuesto: producto.impuesto,
+        precio_venta: producto.precio_venta,
+        precio_mayoreo: producto.precio_mayoreo,
+    });
+
+    const [form, setForm] = useState(() => mapProductoToForm(producto));
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+
+        setForm({
+            ...form,
+            [name]: name === "piezas" || name.includes("precio")
+                ? Number(value)
+                : value,
+        });
+    };
+
+    const handleUpdate = async () => {
+        setLoading(true);
+        const { data, error } = await supabase
+            .from("productos")
+            .update({
+                ...form,
+                piezas: Number(form.piezas),
+                precio_venta: Number(form.precio_venta),
+                precio_mayoreo: Number(form.precio_mayoreo),
+            })
+            .eq("id", producto.id)
+            .select()
+            .single();
+        if (!error && data) {
+            setEditando(false);
+
+            toast.success("Producto actualizado correctamente");
+            await onUpdated();
+        } else {
+            toast.error("Error al actualizar");
+            console.log(error);
+        }
+        setLoading(false);
+    };
+
     useEffect(() => {
         const fetchPrecios = async () => {
             const { data, error } = await supabase
@@ -23,13 +74,15 @@ export default function ModalDetalleProducto({ producto, onClose }: Props) {
         };
         fetchPrecios();
     }, [producto.id]);
+    
+    
 
     if (!producto) return null;
     
     return(
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 ">
             <div className="bg-white overflow-hidden rounded-2x1 shadow-2xl w-full max-w-md">
-                <div className="bg-gradient-to-r from-blue-600 to-blue-500 px-6 py-4 text-white flex justify-between items-center">
+                <div className="bg-linear-to-r from-blue-600 to-blue-500 px-6 py-4 text-white flex justify-between items-center">
                     <div>
                         <h2 className="text-lg font-semibold">Producto</h2>
                         <p className=" opacity-80">{producto.nombre}</p>
@@ -40,36 +93,94 @@ export default function ModalDetalleProducto({ producto, onClose }: Props) {
                     <div className="grid grid-cols-2 gap-4">
                         <div className="bg-gray-50 p-3 rounded-lg text-center">
                             <p className="text-gray-900">Código</p>
-                            <p className="font-semibold">{producto.codigo_barras}</p>
+                            {editando ? (
+                                <input  
+                                    name="codigo_barras"
+                                    value={form.codigo_barras}
+                                    onChange={handleChange}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                                />
+                            ) : (
+                                <p className="font-semibold">{producto.codigo_barras}</p>
+                            )} 
                         </div>
                         <div className="bg-gray-50 p-3 rounded-lg text-center">
                             <p className="text-gray-900">Nombre</p>
-                            <p className="font-semibold">{producto.nombre}</p>
+                            {editando ? (
+                                <input 
+                                    name="nombre"
+                                    value={form.nombre}
+                                    onChange={handleChange}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                                />
+                            ) : (
+                                <p className="font-semibold">{producto.nombre}</p>
+                            )}
                         </div>
                         <div className="bg-gray-50 p-3 rounded-lg text-center">
                             <p className="text-gray-900">Piezas</p>
-                            <p className="font-semibold">{producto.piezas}</p>
+                            {editando ? (
+                                <input 
+                                    name="piezas"
+                                    value={form.piezas}
+                                    onChange={handleChange}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                                />
+                            ) : (
+                                <p className="font-semibold">{producto.piezas}</p>
+                            )}
                         </div>
                         <div className="bg-gray-50 p-3 rounded-lg text-center">
                             <p className="text-gray-900">Impuesto</p>
-                            <p className="font-semibold">{producto.impuesto}</p>
+                            {editando ? (
+                                <select name="impuesto"
+                                    value={form.impuesto}
+                                    onChange={(e) => 
+                                        setForm({ ...form, impuesto: e.target.value })
+                                    }
+                                    className="w-full border border-gray-300 rounded-lg px-2 py-1 focus:ring-2 focus:ring-blue-500"
+                                >
+                                    <option value="IVA">IVA</option>
+                                    <option value="ISR">ISR</option>
+                                </select>
+                            ) : ( 
+                                <p className="font-semibold">{producto.impuesto}</p>
+                            )}
                         </div>
                     </div>
 
                     <div className="flex gap-4">
-                        <div className="flex-1 bg-green-50 border border-green-200 rounded-x1 p-4 text-center">
+                        <div className="flex-1 bg-green-50 border border-green-200 rounded-xl p-4 text-center">
                             <p className="font-semibold text-green-600">Precio Venta:</p>
-                            <p className="text-xl font-bold text-green-700">${producto.precio_venta}</p>
+                            {editando ? (
+                                <input 
+                                    name="precio_venta"
+                                    value={form.precio_venta}
+                                    onChange={handleChange}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
+                                />
+                            ) : (
+                                <p className="text-xl font-bold text-green-700">${producto.precio_venta}</p>
+                            )}
                         </div>
 
-                        <div className="flex-1 bg-blue-50 border-blue-200 rounded-x1 p-4 text-center">
+                        <div className="flex-1 bg-blue-50 border-blue-200 rounded-xl p-4 text-center">
                             <p className="font-semibold text-blue-600">Precio Mayorero:</p>
-                            <p className="text-xl font-bold text-blue-700">${producto.precio_mayoreo}</p>
+                            {editando ? (
+                                <input
+                                    name="precio_mayoreo"
+                                    value={form.precio_mayoreo}
+                                    onChange={handleChange}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                                />
+                            ) : (
+                                <p className="text-xl font-bold text-blue-700">${producto.precio_mayoreo}</p>
+                            )}
                         </div>
                     </div>
                     <div>
                         <h3 className="font-semibold text-gray-700 mb-2">Precios de Proveedores</h3>
-                        <div className="space-y-2 max-h-40 overflow-y-auto">
+                        <div className={`space-y-2 max-h-40 overflow-y-auto ${editando ? "opacity-50" : ""}`}>
                             {precios.length === 0 ? (
                                 <p className="text-xs text-gray-400">
                                     No hay precios registrados
@@ -95,14 +206,49 @@ export default function ModalDetalleProducto({ producto, onClose }: Props) {
                     </div>
                 </div>
                 <div className="flex gap-3 p-4 border-t bg-gray-50">
+                        {editando && (
+                            <button
+                                onClick={() => {
+                                    setEditando(false);
+                                    setForm({
+                                        nombre: producto.nombre,
+                                        codigo_barras: producto.codigo_barras,
+                                        piezas: producto.piezas,
+                                        impuesto: producto.impuesto,
+                                        precio_venta: producto.precio_venta,
+                                        precio_mayoreo: producto.precio_mayoreo,
+                                    });
+                                }}
+                                className="bg-red-600 text-white cursor-pointer hover:bg-red-700 flex-1 border rounded-lg py-2"
+                            >
+                                Cancelar
+                            </button>
+                        )}
                         <button
                             onClick={onClose}
                             className=" cursor-pointer flex-1 border border-gray-300 rounded-lg py-2 hover:bg-gray-100 transition" 
                         >
                             Cerrar
                         </button>
-                        <button className="flex-1 bg-blue-600 text-white rounded-lg py-2 hover:bg-blue-700 transition cursor-pointer">
-                            Editar
+                        <button 
+                            disabled={loading}
+                            onClick={() => {
+                                if (editando) {
+                                    handleUpdate();
+                                } else {
+                                    setForm({
+                                    nombre: producto.nombre,
+                                    codigo_barras: producto.codigo_barras,
+                                    piezas: producto.piezas,
+                                    impuesto: producto.impuesto,
+                                    precio_venta: producto.precio_venta,
+                                    precio_mayoreo: producto.precio_mayoreo,
+                                    });
+                                    setEditando(true);
+                                }
+                            }}
+                            className="flex-1 bg-blue-600 text-white rounded-lg py-2 hover:bg-blue-700 transition cursor-pointer">
+                            {loading ? "Guardando..." : editando ? "Guardar" : "Editar"}
                         </button>
                 </div>
             </div>

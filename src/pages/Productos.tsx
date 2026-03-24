@@ -5,8 +5,6 @@ import { useNavigate } from "react-router-dom";
 import ModalDetalleProducto from "../components/modalDetalleProducto"
 import type { Producto } from "../types";
 
-
-
 export default function Productos() {
     const [productos, setProductos] = useState<Producto[]>([]);
     const [busqueda, setBusqueda] = useState("");
@@ -28,9 +26,17 @@ export default function Productos() {
     const fetchProductos = async () => {
         const {data, error} = await supabase
             .from("tabla_productos")
-            .select("*")
+            .select("*");
+
         if (!error && data) {
             setProductos(data);
+
+            if (productoSeleccionado) {
+                const actualizado = data.find(p => p.id === productoSeleccionado.id);
+                if (actualizado) {
+                    setProductoSeleccionado(actualizado);
+                }
+            }
         }
     };
 
@@ -94,6 +100,7 @@ export default function Productos() {
                 <ModalDetalleProducto
                 producto={productoSeleccionado}
                 onClose={() => setProductoSeleccionado(null)}
+                onUpdated={fetchProductos}
                 />
             )}
         </div>

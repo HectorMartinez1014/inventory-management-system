@@ -13,6 +13,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
     const [precios, setPrecios] = useState<PrecioProveedor[]>([]);
     const [editando, setEditando] = useState(false);
     const [loading, setLoading] = useState(false);  
+    const [errorMsg, setErrorMsg] = useState("");
     
     const mapProductoToForm = (producto: Producto) => ({
         nombre: producto.nombre,
@@ -27,7 +28,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
-
+        setErrorMsg("");
         setForm({
             ...form,
             [name]: name === "piezas" || name.includes("precio")
@@ -36,8 +37,32 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
         });
     };
 
+    const verificarCodigo = async() => {
+        const { data } = await supabase
+            .from("productos")
+            .select("id")
+            .eq("codigo_barras", form.codigo_barras)
+            .neq("id", producto.id)
+            .maybeSingle();
+        if (data) {
+            setErrorMsg("Este código de barras ya esta en otro producto")
+            return false;
+        } else {
+            setErrorMsg("");
+            return true;
+        }
+    };
+
     const handleUpdate = async () => {
         setLoading(true);
+
+        const esValido = await verificarCodigo();
+
+        if (!esValido) {
+            setLoading(false);
+            return;
+        }
+
         const { data, error } = await supabase
             .from("productos")
             .update({
@@ -89,6 +114,13 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                     </div>
                     <button className="cursor-pointer text-white text-x1 hover:opacity-70" onClick={onClose}>X</button>
                 </div>
+                <div>
+                    {errorMsg && (
+                        <div className="bg-red-100 text-red-700 p-3 rounded mb-2">
+                            {errorMsg}
+                        </div>
+                    )}
+                </div>
                 <div className="p-6 space-y-5">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="bg-gray-50 p-3 rounded-lg text-center">
@@ -96,6 +128,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                             {editando ? (
                                 <input  
                                     name="codigo_barras"
+                                    onBlur={verificarCodigo}
                                     value={form.codigo_barras}
                                     onChange={handleChange}
                                     className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none"

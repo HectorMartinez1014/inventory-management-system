@@ -24,7 +24,7 @@ export default function Productos() {
     }, [navigate])
 
     const fetchProductos = async () => {
-        const {data, error} = await supabase
+        const {data, error} = await supabase 
             .from("tabla_productos")
             .select("*");
 

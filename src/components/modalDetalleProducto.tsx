@@ -15,6 +15,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
     const [loading, setLoading] = useState(false);  
     const [errorMsg, setErrorMsg] = useState("");
     
+    
     const mapProductoToForm = (producto: Producto) => ({
         nombre: producto.nombre,
         codigo_barras: producto.codigo_barras,
@@ -25,6 +26,8 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
     });
 
     const [form, setForm] = useState(() => mapProductoToForm(producto));
+    
+    const [codigoDebounce, setCodigoDebounce] = useState(form.codigo_barras);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -54,6 +57,11 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
     };
 
     const handleUpdate = async () => {
+        if (errorMsg) {
+            toast.error("Corrige el código antes de guardar");
+            setLoading(false);
+            return;
+        }
         setLoading(true);
 
         const esValido = await verificarCodigo();
@@ -100,7 +108,34 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
         fetchPrecios();
     }, [producto.id]);
     
-    
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            setCodigoDebounce(form.codigo_barras);
+        }, 500);
+
+        return () => clearTimeout(timeout);
+    }, [form.codigo_barras]);
+
+    useEffect(() => {
+        const validar = async () => {
+            if (!codigoDebounce) return;
+
+            const { data } = await supabase
+                .from("productos")
+                .select("id")
+                .eq("codigo_barras", codigoDebounce)
+                .neq("id", producto.id)
+                .maybeSingle();
+
+            if (data) {
+                setErrorMsg("Este código ya existe");
+            } else {
+                setErrorMsg("");
+            }
+        };
+
+        validar();
+    }, [codigoDebounce, producto.id]);
 
     if (!producto) return null;
     
@@ -128,10 +163,13 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                             {editando ? (
                                 <input  
                                     name="codigo_barras"
-                                    onBlur={verificarCodigo}
                                     value={form.codigo_barras}
                                     onChange={handleChange}
-                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                                    className={`w-full border rounded-lg px-3 py-2 outline-none ${
+                                        errorMsg 
+                                            ? "border-red-500 focus:ring-2 focus:ring-red-500"
+                                            : "border-gray-300 focus:ring-2 focus:ring-blue-500"
+                                    }`}
                                 />
                             ) : (
                                 <p className="font-semibold">{producto.codigo_barras}</p>

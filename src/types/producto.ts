@@ -7,4 +7,5 @@ export type Producto = {
     precio_venta: number;
     precio_mayoreo: number;
     precio: number;
+    usa_impuesto: boolean;
 };

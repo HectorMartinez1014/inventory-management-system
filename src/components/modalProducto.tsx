@@ -38,6 +38,7 @@ export default function ModalProducto({
     );
 
     const cambiarPrecioBase = (valor: number) => {
+        valor = Math.max(0, valor);
         setPrecioBase(valor);
         if (usarImpuesto) {
             setPrecioFinal(Number((valor *(1+tasa)).toFixed(2)))
@@ -47,6 +48,7 @@ export default function ModalProducto({
     };
 
     const cambiarPrecioFinal = (valor: number) => {
+        valor = Math.max(0, valor);
         setPrecioFinal(valor);
         if (usarImpuesto) {
             setPrecioBase(Number((valor/(1+tasa)).toFixed(2)));
@@ -93,6 +95,13 @@ export default function ModalProducto({
                         <label className="text-sm text-gray-500">Precio sin impuesto</label>
                         <input 
                             type="number" 
+                            min={0}
+                            step="0.01"
+                            onKeyDown={(e) => {
+                                if (e.key === "-") {
+                                    e.preventDefault();
+                                }
+                            }}
                             value={precioBase}
                             disabled={!usarImpuesto}
                             onChange={(e) => cambiarPrecioBase(Number(e.target.value))}
@@ -106,6 +115,13 @@ export default function ModalProducto({
                         <input 
                             type="number" 
                             value={precioFinal}
+                            min={0}
+                            step="0.01"
+                            onKeyDown={(e) => {
+                                if (e.key === "-") {
+                                    e.preventDefault();
+                                }
+                            }}
                             onChange={(e)=> 
                                 cambiarPrecioFinal(Number(e.target.value))
                             }
@@ -119,8 +135,15 @@ export default function ModalProducto({
                         <input 
                             ref={inputCantidadRef}
                             type="number" 
+                            min={0}
+                            step="0.01"
                             value={cantidad}
-                            onChange={(e) => setCantidad(Number(e.target.value))}
+                            onChange={(e) => setCantidad(Math.max(1, Number(e.target.value)))}
+                            onKeyDown={(e) => {
+                                if (e.key === "-") {
+                                    e.preventDefault();
+                                }
+                            }}
                             className="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
                             autoFocus
                         />

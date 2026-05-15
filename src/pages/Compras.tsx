@@ -21,12 +21,14 @@ export default function Compras() {
     const cargandoRef = useRef(false);
     const [guardandoCompra, setGuardandoCompra] = useState(false);
     const inputBusquedaRef = useRef<HTMLInputElement>(null);
+    const [modoEdicion, setModoEdicion]= useState(false);
 
     const abrirModal = async (producto: Producto) => {
         if (!proveedorId) {
             toast.error("Debes seleccionar un proveedor");
             return;
         }
+        setModoEdicion(false);
         setProductoSeleccionado(producto);
         setCantidadModal(1);
         console.log(producto)
@@ -149,7 +151,9 @@ export default function Compras() {
         if (existe) {
             actualizarItemCantidad(
                 productoSeleccionado.id,
-                existe.cantidad + cantidadModal
+                modoEdicion
+                    ? cantidadModal
+                    : existe.cantidad + cantidadModal
             );
             actualizarItemPrecio(productoSeleccionado.id, nuevoPrecio)
         } else {
@@ -433,7 +437,7 @@ export default function Compras() {
                                                     const producto = item.producto;
 
                                                     if (!producto) return;
-
+                                                    setModoEdicion(true);
                                                     setProductoSeleccionado(producto);
                                                     setPrecioModal(item.precio ?? 0);
                                                     setCantidadModal(item.cantidad ?? 1);

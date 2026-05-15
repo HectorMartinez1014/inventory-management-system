@@ -20,6 +20,7 @@ export default function Compras() {
     const [otrosPrecios, setOtrosPrecios] = useState<PreciosProveedor[]>([]);
     const cargandoRef = useRef(false);
     const [guardandoCompra, setGuardandoCompra] = useState(false);
+    const inputBusquedaRef = useRef<HTMLInputElement>(null);
 
     const abrirModal = async (producto: Producto) => {
         if (!proveedorId) {
@@ -164,7 +165,7 @@ export default function Compras() {
                 }
             ]);
         }
-        setModalOpen(false);
+        cerrarModal();
     }
 
     const actualizarItemCantidad = (id: number, cantidad: number) => {
@@ -185,6 +186,14 @@ export default function Compras() {
         (acc, item) => acc + item.cantidad * (item.precio ?? 0),
         0
     );
+
+    const cerrarModal = () => {
+        setModalOpen(false);
+        setTimeout(() => {
+            inputBusquedaRef.current?.focus();
+            inputBusquedaRef.current?.select();
+        }, 0);
+    }
 
     useEffect(() => {
         const obtenerProveedores = async () => {
@@ -266,6 +275,7 @@ export default function Compras() {
                 <div className="bg-white p-4 rounded-2xl shadow-md flex justify-between items-center gap-4">
                     <div className="relative flex gap-2 flex-1">
                         <input
+                            ref={inputBusquedaRef}
                             disabled={!proveedorId}
                             autoFocus
                             className={`flex-1 text-lg p-3 border rounded-xl outline-none
@@ -475,7 +485,7 @@ export default function Compras() {
                 otrosPrecios={otrosPrecios}
                 setPrecio={setPrecioModal}
                 setCantidad={setCantidadModal}
-                onClose={() => setModalOpen(false)}
+                onClose={cerrarModal}
                 onConfirm={confirmarAgregar}
             />
         </div>

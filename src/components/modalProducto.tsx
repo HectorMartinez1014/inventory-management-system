@@ -27,9 +27,7 @@ export default function ModalProducto({
     setCantidad
 }: Props) {
     const impuestoActivo = producto?.usa_impuesto ?? true;
-
     const [usarImpuesto, setUsarImpuesto] = useState(impuestoActivo);
-
     const [precioFinal, setPrecioFinal] = useState(precio);
     const tasa = producto?.impuesto === "IVA" ? 0.16 : producto?.impuesto === "ISR" ? 0.08 : 0;
     const inputCantidadRef = useRef<HTMLInputElement>(null);
@@ -38,6 +36,8 @@ export default function ModalProducto({
             ? Number((precio / (1 + tasa)).toFixed(2))
             : precio
     );
+    const inputPrecioFinalRef = useRef<HTMLInputElement>(null);
+    const inputPrecioBase = useRef<HTMLInputElement>(null);
 
 
     const cambiarPrecioBase = (valor: number) => {
@@ -98,11 +98,18 @@ export default function ModalProducto({
                         <label className="text-sm text-gray-500">Precio sin impuesto</label>
                         <input 
                             type="number" 
+                            onFocus={(e) => e.target.select()}
                             min={0}
+                            ref={inputPrecioBase}
                             step="0.01"
                             onKeyDown={(e) => {
                                 if (e.key === "-") {
                                     e.preventDefault();
+                                }
+                                if (e.key === "ArrowDown") {
+                                    e.preventDefault();
+                                    inputPrecioFinalRef.current?.focus();
+                                    inputPrecioFinalRef.current?.select();
                                 }
                             }}
                             value={precioBase}
@@ -117,12 +124,24 @@ export default function ModalProducto({
                         </label>
                         <input 
                             type="number" 
+                            ref={inputPrecioFinalRef}
+                            onFocus={(e) => e.target.select()}
                             value={precioFinal}
                             min={0}
                             step="0.01"
                             onKeyDown={(e) => {
                                 if (e.key === "-") {
                                     e.preventDefault();
+                                }
+                                if (e.key === "ArrowUp") {
+                                    e.preventDefault();
+                                    inputPrecioBase.current?.focus();
+                                    inputPrecioBase.current?.select();
+                                }
+                                if (e.key === "ArrowDown") {
+                                    e.preventDefault();
+                                    inputCantidadRef.current?.focus();
+                                    inputCantidadRef.current?.select();
                                 }
                             }}
                             onChange={(e)=> 
@@ -137,6 +156,7 @@ export default function ModalProducto({
                         <label className="text-sm text-gray-500">Cantidad</label>
                         <input 
                             ref={inputCantidadRef}
+                            onFocus={(e) => e.target.select()}
                             type="number" 
                             min={0}
                             step="0.01"
@@ -145,6 +165,11 @@ export default function ModalProducto({
                             onKeyDown={(e) => {
                                 if (e.key === "-") {
                                     e.preventDefault();
+                                }
+                                if (e.key === "ArrowUp") {
+                                    e.preventDefault();
+                                    inputPrecioFinalRef.current?.focus();
+                                    inputPrecioFinalRef.current?.select();
                                 }
                             }}
                             className="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"

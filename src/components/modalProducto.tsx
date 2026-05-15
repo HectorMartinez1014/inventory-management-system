@@ -9,7 +9,7 @@ type Props = {
     cantidad: number;
     otrosPrecios: PreciosProveedor[];
     onClose: () => void;
-    onConfirm: () => void;
+    onConfirm: (precio: number) => void;
     setPrecio: (value: number) => void;
     setCantidad: (value: number) => void;
 };
@@ -26,16 +26,19 @@ export default function ModalProducto({
     setPrecio,
     setCantidad
 }: Props) {
-    const usarInicial = producto?.usa_impuesto ?? true;
+    const impuestoActivo = producto?.usa_impuesto ?? true;
+
+    const [usarImpuesto, setUsarImpuesto] = useState(impuestoActivo);
+
     const [precioFinal, setPrecioFinal] = useState(precio);
-    const [usarImpuesto, setUsarImpuesto] = useState(usarInicial);
     const tasa = producto?.impuesto === "IVA" ? 0.16 : producto?.impuesto === "ISR" ? 0.08 : 0;
     const inputCantidadRef = useRef<HTMLInputElement>(null);
     const [precioBase, setPrecioBase] = useState(
-        usarInicial
+        impuestoActivo
             ? Number((precio / (1 + tasa)).toFixed(2))
-            : 0
+            : precio
     );
+
 
     const cambiarPrecioBase = (valor: number) => {
         valor = Math.max(0, valor);
@@ -75,7 +78,7 @@ export default function ModalProducto({
                 if (e.key === "Enter") {
                     e.preventDefault();
                     setPrecio(precioFinal);
-                    onConfirm();
+                    onConfirm(precioFinal);
                 }
              }}
         >
@@ -167,8 +170,7 @@ export default function ModalProducto({
                                         const activo = e.target.checked;
                                         setUsarImpuesto(activo);
                                         if (!activo) {
-                                            setPrecioBase(0);
-                                            setPrecioFinal(precioFinal);
+                                            setPrecioBase(precioFinal);
                                         } else {
                                             setPrecioBase(
                                                 Number((precioFinal / (1 + tasa)).toFixed(2))
@@ -216,7 +218,7 @@ export default function ModalProducto({
                     <button
                         onClick={() => {
                             setPrecio(precioFinal);
-                            onConfirm();
+                            onConfirm(precioFinal);
                         }}
                         className="px-5 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-95 transition font-semibold shadow-md cursor-pointer"
                     >

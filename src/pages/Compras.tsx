@@ -1,8 +1,9 @@
 import { supabase } from "../lib/supabase";
 import type { ItemCompra, Producto, Proveedor, PreciosProveedor } from "../types"
 import { useEffect, useState, useRef } from "react"
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import ModalProducto from "../components/modalProducto";
+import { Pencil, Trash2 } from "lucide-react";
 
 export default function Compras() {
     const [items, setItems] = useState<ItemCompra[]>([]);
@@ -18,6 +19,7 @@ export default function Compras() {
     const [cantidadModal, setCantidadModal] = useState(1);
     const [otrosPrecios, setOtrosPrecios] = useState<PreciosProveedor[]>([]);
     const cargandoRef = useRef(false);
+    const [guardandoCompra, setGuardandoCompra] = useState(false);
 
     const abrirModal = async (producto: Producto) => {
         if (!proveedorId) {
@@ -72,16 +74,16 @@ export default function Compras() {
         );
     };
 
-    const guardarPrecio = async () => {
+    const guardarPrecio = async (nuevoPrecio: number) => {
         if (!productoSeleccionado || !proveedorId) return;
 
         const precioActual = otrosPrecios.find(
             p => p.proveedor_id === proveedorId
         );
 
-        if (precioActual && Number(precioActual.precio) === precioModal) {
-            return
-        };
+        if (precioActual && Number(precioActual.precio) === nuevoPrecio) {
+            return;
+        }
 
         try {
 
@@ -90,7 +92,7 @@ export default function Compras() {
                 .insert({
                     producto_id: productoSeleccionado.id,
                     proveedor_id: proveedorId,
-                    precio: precioModal
+                    precio: nuevoPrecio
                 });
             if (error) throw error;
         } catch(err) {
@@ -136,10 +138,10 @@ export default function Compras() {
 
     }
 
-    const confirmarAgregar = async () => {
+    const confirmarAgregar = async (nuevoPrecio: number) => {
         if (!productoSeleccionado) return;
 
-        await guardarPrecio();
+        await guardarPrecio(nuevoPrecio);
 
         const existe = items.find(i => i.producto_id === productoSeleccionado?.id);
 
@@ -148,16 +150,17 @@ export default function Compras() {
                 productoSeleccionado.id,
                 existe.cantidad + cantidadModal
             );
-            actualizarItemPrecio(productoSeleccionado.id, precioModal)
+            actualizarItemPrecio(productoSeleccionado.id, nuevoPrecio)
         } else {
             setItems(prev => [
                 ...prev,
                 {
                     producto_id: productoSeleccionado.id,
+                    producto: productoSeleccionado,
                     nombre: productoSeleccionado.nombre,
                     codigo_barras: String(productoSeleccionado.codigo_barras),
                     cantidad: cantidadModal,
-                    precio: precioModal
+                    precio: nuevoPrecio
                 }
             ]);
         }
@@ -170,18 +173,6 @@ export default function Compras() {
                 item.producto_id === id
                     ? { ...item, cantidad }
                     : item
-            )
-        );
-    };
-
-    const actualizarItem = (
-        index: number,
-        campo: "cantidad" | "precio",
-        valor: number
-    ) => {
-        setItems(prev => 
-            prev.map((item, i) => 
-                i === index ? { ...item, [campo]: valor } : item
             )
         );
     };
@@ -226,6 +217,48 @@ export default function Compras() {
         }, 300);
         return () => clearTimeout(timeout);
     }, [busqueda]);
+
+    const registrarCompra = async () => {
+        if (!proveedorId) {
+            toast.error("Selecciona un proveedor");
+            return;
+        }
+        if (items.length === 0) {
+            toast.error("No hay productos");
+            return;
+        }
+
+        try {
+            setGuardandoCompra(true);
+            const detalles = items.map(item => ({
+                producto_id: item.producto_id,
+                cantidad: item.cantidad,
+                precio: item.precio ?? 0
+            }));
+
+            const { error } = await supabase.rpc("registrar_compra", {
+                p_proveedor_id: proveedorId,
+                p_detalles: detalles,
+                p_observaciones: null
+            });
+
+            if (error) throw error;
+
+            toast.success("Compra registrada");
+
+            setItems([]);
+            setBusqueda("");
+            SetResultados([]);
+            setProductoSeleccionado(null);
+            setPrecioModal(0);
+            setCantidadModal(1);
+        } catch (err) {
+            console.error(err);
+            toast.error("Error al registrar compra");
+        } finally {
+            setGuardandoCompra(false);
+        }
+    };
 
     return (
         <div className="h-screen flex flex-col bg-gray-100 overflow-hidden">
@@ -375,32 +408,38 @@ export default function Compras() {
                                             {item.nombre}
                                         </span>
 
-                                        <input 
-                                            type="number" 
-                                            className="border rounded-lg p-2 text-center"
-                                            value={item.cantidad ?? 0}
-                                            onChange={(e) =>
-                                                actualizarItem(i, "cantidad", Number(e.target.value))
-                                            }
-                                        />
-                                        <input 
-                                            type="number" 
-                                            className="border rounded-lg p-2 text-center"
-                                            value={item.precio ?? 0}
-                                            onChange={(e) =>
-                                                actualizarItem(i, "precio", Number(e.target.value))
-                                            }
-                                        />
-
+                                        <span className="text-center font-medium">
+                                            {item.cantidad}
+                                        </span>
+                                        <span className="text-center font-medium">
+                                            {item.precio}
+                                        </span>
                                         <span className="text-center font-semibold">
                                             ${(item.cantidad * (item.precio ?? 0)).toFixed(2)}
                                         </span>
-                                        <button
-                                            onClick={() => eliminarItem(i)}
-                                            className="bg-red-100 w-8 h-8 flex items-center justify-center rounded-lg text-red-500 hover:bg-red-200 hover:text-red-700 transition cursor-pointer"
-                                        >
-                                            ✕
-                                        </button>
+                                        <div className="flex items-center justify-center gap-2">
+                                            <button
+                                                onClick={() => {
+                                                    const producto = item.producto;
+
+                                                    if (!producto) return;
+
+                                                    setProductoSeleccionado(producto);
+                                                    setPrecioModal(item.precio ?? 0);
+                                                    setCantidadModal(item.cantidad ?? 1);
+                                                    setModalOpen(true);
+                                                }}
+                                                className="bg-blue-100 w-8 h-8 flex items-center justify-center rounded-lg text-blue-600 hover:bg-blue-200 transition cursor-pointer"
+                                            >
+                                                <Pencil size={16} />
+                                            </button>
+                                            <button
+                                                onClick={() => eliminarItem(i)}
+                                                className="bg-red-100 w-8 h-8 flex items-center justify-center rounded-lg text-red-500 hover:bg-red-200 hover:text-red-700 transition cursor-pointer"
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
@@ -411,21 +450,20 @@ export default function Compras() {
                     <h2 className="text-xl font-bold">
                         Total: ${total.toFixed(2)}
                     </h2>
-                    <button className="bg-green-600 text-white px-6 py-2 rounded-xl font-semibold hover:bg-green-700 cursor-pointer">
-                        Registrar Compra
+                    <button 
+                        onClick={registrarCompra}
+                        disabled={guardandoCompra}
+
+                        className={`px-6 py-2 rounded-xl font-semibold transition
+                            ${
+                                guardandoCompra
+                                    ? "bg-gray-400 cursor-not-allowed text-white"
+                                    : "bg-green-600 hover:bg-green-700 text-white cursor-pointer"
+                            }`}
+                        >
+                        {guardandoCompra ? "Registrando..." : "Registrar Compra"}
                     </button>
                 </div>
-                <Toaster
-                    position="top-center"
-                    toastOptions={{
-                        duration: 2000,
-                        style: {
-                            borderRadius: "12px",
-                            background: "#333",
-                            color: "#fff",
-                        },
-                    }}
-                />
             </div>
             <ModalProducto
                 key={`${productoSeleccionado?.id}-${precioModal}-${modalOpen}`}

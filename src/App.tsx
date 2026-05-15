@@ -12,7 +12,17 @@ import { Toaster } from "react-hot-toast";
 function App() {
     return (
       <BrowserRouter>
-        <Toaster position="top-right"/>
+          <Toaster
+            position="top-center"
+            toastOptions={{
+              duration: 2000,
+              style: {
+                borderRadius: "12px",
+                background: "#333",
+                color: "#fff",
+              },
+            }}
+          />
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/*"

@@ -26,13 +26,13 @@ export default function ModalProducto({
     setPrecio,
     setCantidad
 }: Props) {
-    const impuestoActivo = producto?.usa_impuesto ?? true;
-    const [usarImpuesto, setUsarImpuesto] = useState(impuestoActivo);
+
     const [precioFinal, setPrecioFinal] = useState(precio);
+    const usaImpuesto = producto?.usa_impuesto === true;
     const tasa = producto?.impuesto === "IVA" ? 0.16 : producto?.impuesto === "ISR" ? 0.08 : 0;
     const inputCantidadRef = useRef<HTMLInputElement>(null);
     const [precioBase, setPrecioBase] = useState(
-        impuestoActivo
+        usaImpuesto
             ? Number((precio / (1 + tasa)).toFixed(2))
             : precio
     );
@@ -43,7 +43,7 @@ export default function ModalProducto({
     const cambiarPrecioBase = (valor: number) => {
         valor = Math.max(0, valor);
         setPrecioBase(valor);
-        if (usarImpuesto) {
+        if (usaImpuesto) {
             setPrecioFinal(Number((valor *(1+tasa)).toFixed(2)))
         } else {
             setPrecioFinal(valor);
@@ -53,7 +53,7 @@ export default function ModalProducto({
     const cambiarPrecioFinal = (valor: number) => {
         valor = Math.max(0, valor);
         setPrecioFinal(valor);
-        if (usarImpuesto) {
+        if (usaImpuesto) {
             setPrecioBase(Number((valor/(1+tasa)).toFixed(2)));
         } else {
             setPrecioBase(valor);
@@ -113,14 +113,21 @@ export default function ModalProducto({
                                 }
                             }}
                             value={precioBase}
-                            disabled={!usarImpuesto}
+                            disabled={!usaImpuesto}
                             onChange={(e) => cambiarPrecioBase(Number(e.target.value))}
-                            className="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                            className={`w-full border rounded-xl p-3 outline-none transition ${
+                                usaImpuesto
+                                    ? "border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    : "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
+                            }`}
                         />
                     </div>
                     <div>
                         <label className="text-sm text-gray-500">
-                            Precio Final {usarImpuesto && `(${producto.impuesto})`}
+                            {usaImpuesto
+                                ? `Precio final (${producto.impuesto})`
+                                : "Precio"    
+                            }
                         </label>
                         <input 
                             type="number" 
@@ -186,33 +193,6 @@ export default function ModalProducto({
                         </p>
                     </div>
                 </div>
-                {producto.usa_impuesto && (
-                        <div className="space-y-2">
-                            <label className="flex items-center gap-2 text-sm">
-                                <input 
-                                    checked={usarImpuesto}
-                                    onChange={(e) => {
-                                        const activo = e.target.checked;
-                                        setUsarImpuesto(activo);
-                                        if (!activo) {
-                                            setPrecioBase(precioFinal);
-                                        } else {
-                                            setPrecioBase(
-                                                Number((precioFinal / (1 + tasa)).toFixed(2))
-                                            );
-                                        }
-                                    }}
-                                    type="checkbox" 
-                                />
-                                Usar impuesto
-                            </label>
-                        </div>
-                    )}
-                    {usarImpuesto && (
-                        <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-2">
-                            Impuesto aplicado: {producto.impuesto} ({(tasa * 100).toFixed(0)}%)
-                        </div>
-                    )}
                 <div>
                     <p className="text-sm text-gray-500 mb-2">
                         Otros Proveedores

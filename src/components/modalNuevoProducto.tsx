@@ -11,7 +11,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
   const [codigo_barras, setCodigo] = useState("");
   const [nombre, setNombre] = useState("");
   const [piezas, setPiezas] = useState("");
-  const [impuesto, setImpuesto] = useState("IVA");
+  const [impuesto, setImpuesto] = useState<string | null>("IVA");
   const [precioVenta, setPrecioVenta] = useState("");
   const [precioMayoreo, setPrecioMayoreo] = useState("");
   const [stockMinimo, setStockMinimo] = useState("");
@@ -86,6 +86,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
         codigo_barras,
         nombre,
         piezas: Number(piezas),
+        usa_impuesto: impuesto !== null,
         impuesto,
         precio_venta: Number(precioVenta),
         precio_mayoreo: Number(precioMayoreo),
@@ -206,17 +207,31 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
             </div>
 
             <div>
-              <label className="text-sm text-gray-600">Impuesto</label>
-              <select
-                className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                value={impuesto}
-                ref={impuestoRef}
-                onChange={(e) => setImpuesto(e.target.value)}
-                onKeyDown={(e) => handleEnter(e, precioVentaRef)}
-              >
-                <option value="IVA">IVA</option>
-                <option value="ISR">ISR</option>
-              </select>
+              <label className="text-sm text-gray-600 block mb-1">Impuesto</label>
+              <div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input 
+                    type="checkbox" 
+                    checked={impuesto !== null}
+                    onChange={(e) => 
+                      setImpuesto(e.target.checked ? "IVA" : null)
+                    }
+                  />
+                  Usa Impuesto
+                </label>
+                {impuesto && (
+                <select
+                  className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                  value={impuesto}
+                  ref={impuestoRef}
+                  onChange={(e) => setImpuesto(e.target.value)}
+                  onKeyDown={(e) => handleEnter(e, precioVentaRef)}
+                >
+                  <option value="IVA">IVA</option>
+                  <option value="ISR">ISR</option>
+                </select>
+                )}
+              </div>
             </div>
 
             <div>

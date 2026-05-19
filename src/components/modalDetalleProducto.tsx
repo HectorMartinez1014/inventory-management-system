@@ -20,6 +20,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
         nombre: producto.nombre,
         codigo_barras: producto.codigo_barras,
         piezas: producto.piezas,
+        usa_impuesto: producto.usa_impuesto ?? producto.impuesto !== null,
         impuesto: producto.impuesto,
         precio_venta: producto.precio_venta,
         precio_mayoreo: producto.precio_mayoreo,
@@ -75,6 +76,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
             .from("productos")
             .update({
                 ...form,
+                usa_impuesto: form.usa_impuesto,
                 piezas: Number(form.piezas),
                 precio_venta: Number(form.precio_venta),
                 precio_mayoreo: Number(form.precio_mayoreo),
@@ -120,7 +122,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
         const validar = async () => {
             if (!codigoDebounce) return;
 
-            const { data } = await supabase
+            const { data, } = await supabase
                 .from("productos")
                 .select("id")
                 .eq("codigo_barras", codigoDebounce)
@@ -201,21 +203,49 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                                 <p className="font-semibold">{producto.piezas}</p>
                             )}
                         </div>
-                        <div className="bg-gray-50 p-3 rounded-lg text-center">
-                            <p className="text-gray-900">Impuesto</p>
+                        <div className="bg-gray-50 p-3 rounded-lg">
+                            <p className="text-gray-900 mb-2 text-center">Impuesto</p>
                             {editando ? (
-                                <select name="impuesto"
-                                    value={form.impuesto}
-                                    onChange={(e) => 
-                                        setForm({ ...form, impuesto: e.target.value })
-                                    }
-                                    className="w-full border border-gray-300 rounded-lg px-2 py-1 focus:ring-2 focus:ring-blue-500"
-                                >
-                                    <option value="IVA">IVA</option>
-                                    <option value="ISR">ISR</option>
-                                </select>
+                                <div className="space-y-2">
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <input 
+                                            type="checkbox" 
+                                            checked={form.usa_impuesto}
+                                            onChange={(e) => 
+                                                setForm({
+                                                    ...form,
+                                                    usa_impuesto: e.target.checked,
+                                                    impuesto: e.target.checked ? "IVA" : null
+                                                })
+                                            }
+                                        />
+                                        Usa Impuesto
+                                    </label>
+                                    {form.usa_impuesto && (
+                                    <select name="impuesto"
+                                        value={form.impuesto ?? "IVA"}
+                                        onChange={(e) => 
+                                            setForm({ ...form, impuesto: e.target.value })
+                                        }
+                                        className="w-full border border-gray-300 rounded-lg px-2 py-1 focus:ring-2 focus:ring-blue-500"
+                                    >
+                                        <option value="IVA">IVA</option>
+                                        <option value="ISR">ISR</option>
+                                    </select>
+                                    )}
+                                </div>
                             ) : ( 
-                                <p className="font-semibold">{producto.impuesto}</p>
+                                <div className="flex justify-center">
+                                    {producto.impuesto ? (
+                                        <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">
+                                            {producto.impuesto}
+                                        </span>
+                                    ) : (
+                                        <span className="px-3 py-1 rounded-full bg-gray-200 text-gray-600 text-xs font-semibold">
+
+                                        </span>
+                                    )}
+                                </div>
                             )}
                         </div>
                     </div>
@@ -286,6 +316,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                                         codigo_barras: producto.codigo_barras,
                                         piezas: producto.piezas,
                                         impuesto: producto.impuesto,
+                                        usa_impuesto: producto.usa_impuesto ?? producto.impuesto !== null,
                                         precio_venta: producto.precio_venta,
                                         precio_mayoreo: producto.precio_mayoreo,
                                     });
@@ -312,6 +343,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                                     codigo_barras: producto.codigo_barras,
                                     piezas: producto.piezas,
                                     impuesto: producto.impuesto,
+                                    usa_impuesto: producto.usa_impuesto ?? producto.impuesto !== null,
                                     precio_venta: producto.precio_venta,
                                     precio_mayoreo: producto.precio_mayoreo,
                                     });

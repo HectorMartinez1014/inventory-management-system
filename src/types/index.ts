@@ -4,3 +4,4 @@ export * from "./itemCompra";
 export * from "./proveedor";
 export * from "./preciosProveedor";
 export * from "./lista";
+export * from "./usuario";

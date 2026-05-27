@@ -1,37 +1,53 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { UserCog, Users, Store, ShieldCheck, Plus, Search, MoreVertical } from "lucide-react";
+import type { Usuario } from "../types";
+import { supabase } from "../lib/supabase";
 
 export default function Administracion () {
     const [busqueda, setBusqueda] = useState("");
-    const usuarios = [
-        {
-            id: 1,
-            nombre: "Hector Martinez",
-            email: "hector@gmail.com",
-            rol: "admin",
-            sucursal: "Matriz",
-            activo: true,
-        },
-        {
-            id: 2,
-            nombre: "Luis Garcia",
-            email: "luis@gmail.com",
-            rol: "bodega",
-            sucursal: "Bodega",
-            activo: true,
-        },
-        {
-            id: 3,
-            nombre: "Ana López",
-            email: "luis@gmail.com",
-            rol: "tienda",
-            sucursal: "Sayula",
-            activo: false,
-        },
-    ];
+    const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+    const [loading, setLoading] = useState(false);
+
     const usuariosFiltrados = usuarios.filter((usuario) => 
-        usuario.nombre.toLowerCase().includes(busqueda.toLowerCase())
+        usuario.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
+        usuario.email.toLowerCase().includes(busqueda.toLowerCase())
     );
+
+    const usuariosActivos = usuarios.length;
+
+    const admins = usuarios.filter(
+        (u) => u.rol === "admin"
+    ).length;
+
+    const usuariosTienda = usuarios.filter(
+        (u) => u.rol === "tienda"
+    ).length;
+
+    const usuariosBodega = usuarios.filter(
+        (u) => u.rol === "bodega"
+    ).length;
+
+    const obtenerUsuarios = async () => {
+        setLoading(true);
+        const { data, error } = await supabase
+            .from("usuarios")
+            .select(`
+                id,
+                nombre,
+                email,
+                rol,
+                created_at,   
+                activo, 
+                sucursal:sucursal_id(nombre)
+            `)
+            .order("nombre");
+        if (error) {
+            console.log(error)
+        } else if(data) {
+            setUsuarios(data as Usuario[]);
+        }
+        setLoading(false);
+    }
 
     const obtenerColorRol = (rol: string) => {
         switch (rol) {
@@ -45,6 +61,14 @@ export default function Administracion () {
                 return "bg-gray-100 text-gray-700";
         }
     };
+
+    useEffect(() => {
+        const cargar = async () => {
+            await obtenerUsuarios();
+        };
+        void cargar();
+    }, []);
+
     return (
         <div className="min-h-screen bg-gray-100 p-6">
             <div className="max-w-7xl mx-auto space-y-6">
@@ -76,7 +100,7 @@ export default function Administracion () {
                                     Usuarios Activos
                                 </p>
                                 <h2 className="text-4xl font-bold text-gray-800 mt-3">
-                                    12
+                                    {usuariosActivos}
                                 </h2>
                             </div>
                             <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">
@@ -91,7 +115,7 @@ export default function Administracion () {
                                     Administradores
                                 </p>
                                 <h2 className="text-4xl font-bold text-red-600 mt-3">
-                                    2
+                                    {admins}
                                 </h2>
                             </div>
                             <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center">
@@ -106,7 +130,7 @@ export default function Administracion () {
                                     Usuarios tienda
                                 </p>
                                 <h2 className="text-4xl font-bold text-yellow-600 mt-3">
-                                    7
+                                    {usuariosTienda}
                                 </h2>
                             </div>
                             <div className="w-14 h-14 rounded-2xl bg-yellow-100 text-yellow-700 flex items-center justify-center">
@@ -121,7 +145,7 @@ export default function Administracion () {
                                     Usuarios Bodega
                                 </p>
                                 <h2 className="text-4xl font-bold text-green-600 mt-3">
-                                    3
+                                    {usuariosBodega}
                                 </h2>
                             </div>
                             <div className="w-14 h-14 rounded-2xl bg-green-100 text-green-700 flex items-center justify-center">
@@ -156,6 +180,11 @@ export default function Administracion () {
                         </div>
                     </div>
                     <div className="overflow-x-auto">
+                        {loading ? (
+                            <div className="p-10 text-center text-gray-500">
+                                Cargando usuarios...
+                            </div>
+                        ) : (
                         <table className="w-full">
                             <thead className="bg-gray-50">
                                 <tr className="text-left">
@@ -205,7 +234,7 @@ export default function Administracion () {
                                             </span>
                                         </td>
                                         <td className="px-6 py-5 text-gray-700 font-medium">
-                                            {usuario.sucursal}
+                                            {usuario.sucursal?.[0]?.nombre || "Sin sucursal"}
                                         </td>
                                         <td className="px-6 py-5">
                                             <span
@@ -231,6 +260,7 @@ export default function Administracion () {
                                 ))}
                             </tbody>
                         </table>
+                        )}
                     </div>
                 </div>
             </div>

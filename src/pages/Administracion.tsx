@@ -2,11 +2,17 @@ import { useState, useEffect } from "react";
 import { UserCog, Users, Store, ShieldCheck, Plus, Search, MoreVertical } from "lucide-react";
 import type { Usuario } from "../types";
 import { supabase } from "../lib/supabase";
+import ModalNuevoUsuario from "../components/modalNuevoUsuario"
+
+type UsuarioDB = Omit<Usuario, "sucursal"> & {
+    sucursal: { nombre: string }[] | { nombre: string };
+};
 
 export default function Administracion () {
     const [busqueda, setBusqueda] = useState("");
     const [usuarios, setUsuarios] = useState<Usuario[]>([]);
     const [loading, setLoading] = useState(false);
+    const [openModal, setOpenModal] = useState(false);
 
     const usuariosFiltrados = usuarios.filter((usuario) => 
         usuario.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
@@ -27,6 +33,7 @@ export default function Administracion () {
         (u) => u.rol === "bodega"
     ).length;
 
+
     const obtenerUsuarios = async () => {
         setLoading(true);
         const { data, error } = await supabase
@@ -38,13 +45,20 @@ export default function Administracion () {
                 rol,
                 created_at,   
                 activo, 
-                sucursal:sucursal_id(nombre)
+                sucursal:sucursales!usuarios_sucursal_id_fkey(nombre)
             `)
             .order("nombre");
         if (error) {
             console.log(error)
         } else if(data) {
-            setUsuarios(data as Usuario[]);
+            const usuariosFormateados: Usuario[] = data.map((usuario: UsuarioDB) => ({
+                ...usuario,
+                sucursal: Array.isArray(usuario.sucursal)
+                    ? usuario.sucursal[0]
+                    : usuario.sucursal
+            }));
+            setUsuarios(usuariosFormateados);
+            console.log(data)
         }
         setLoading(false);
     }
@@ -86,7 +100,10 @@ export default function Administracion () {
                             </p>
                         </div>
                     </div>
-                    <button className="px-6 py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg transition flex items-center gap-3 cursor-pointer">
+                    <button 
+                        onClick={() => setOpenModal(true)}
+                        className="px-6 py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg transition flex items-center gap-3 cursor-pointer"
+                    >
                         <Plus size={22}/>
                         Nuevo Usuario
                     </button>
@@ -154,7 +171,11 @@ export default function Administracion () {
                         </div>
                     </div>
                 </div>
-
+                {loading ? (
+                    <div className="p-10 text-center text-gray-500">
+                        Cargando usuarios...
+                    </div>
+                ) : (
                 <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
                     <div className="p-6 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div>
@@ -180,11 +201,7 @@ export default function Administracion () {
                         </div>
                     </div>
                     <div className="overflow-x-auto">
-                        {loading ? (
-                            <div className="p-10 text-center text-gray-500">
-                                Cargando usuarios...
-                            </div>
-                        ) : (
+                        
                         <table className="w-full">
                             <thead className="bg-gray-50">
                                 <tr className="text-left">
@@ -234,7 +251,7 @@ export default function Administracion () {
                                             </span>
                                         </td>
                                         <td className="px-6 py-5 text-gray-700 font-medium">
-                                            {usuario.sucursal?.[0]?.nombre || "Sin sucursal"}
+                                            {usuario.sucursal?.nombre || "Sin sucursal"}
                                         </td>
                                         <td className="px-6 py-5">
                                             <span
@@ -260,10 +277,14 @@ export default function Administracion () {
                                 ))}
                             </tbody>
                         </table>
-                        )}
                     </div>
                 </div>
+                )}
             </div>
+            <ModalNuevoUsuario
+                open={openModal}
+                onClose={() => setOpenModal(false)}
+            />
         </div>
     )
 }

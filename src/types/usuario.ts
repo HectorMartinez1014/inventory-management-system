@@ -6,6 +6,6 @@ export type Usuario = {
     created_at: string;
     sucursal: {
         nombre: string;
-    } [];
+    };
     activo: boolean;
 }

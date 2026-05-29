@@ -2,16 +2,24 @@ import { X, UserPlus } from "lucide-react";
 import type { Sucursal } from "../types";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import toast from "react-hot-toast";
 
 type Props = {
     open: boolean;
     onClose: () => void;
+    onUsuarioCreado: () => Promise<void>
 }
 
-export default function ModalNuevoUsuario({open, onClose}: Props) {
+export default function ModalNuevoUsuario({open, onClose, onUsuarioCreado}: Props) {
     const [sucursales, setSucursales] = useState<Sucursal[]>([]);
     const [loadingSucursales, setLoadingSucursales] = useState(false);
     const [sucursalId, setSucursalId] = useState("");
+    const [nombre, setNombre] = useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [rol, setRol] = useState("");
+    const [loading, setLoading] = useState(false);
+
 
     const obtenerSucursales = async () => {
         setLoadingSucursales(true);
@@ -26,6 +34,63 @@ export default function ModalNuevoUsuario({open, onClose}: Props) {
         }
         setLoadingSucursales(false);
     }
+
+    const crearUsuario = async () => {
+        if (!nombre.trim()) {
+            toast.error("Ingresa el nombre");
+            return;
+        }
+        if (!email.trim()) {
+            toast.error("Ingresa el correo");
+            return;
+        }
+        if (!password.trim()) {
+            toast.error("Ingresa la contraseña");
+            return;
+        }
+        if (!rol) {
+            toast.error("Selecciona un rol");
+            return;
+        }
+        if (!sucursalId) {
+            toast.error("Selecciona una sucursal");
+            return;
+        }
+        try {
+            setLoading(true)
+            const payload = {
+                nombre,
+                email,
+                password,
+                rol,
+                sucursal_id: sucursalId
+            };
+
+            const { data, error } = await supabase.functions.invoke("crear-usuario",
+                {
+                    body: payload
+                }
+            );
+            if (error) {
+                toast.error(data?.error || "Error al crear el usuario");
+                console.error(error);
+                return;
+            }
+            toast.success("Usuario creado correctamente");
+            await onUsuarioCreado();
+            setNombre("");
+            setEmail("");
+            setPassword("");
+            setRol("");
+            setSucursalId("");
+            onClose();
+        } catch (error) {
+            console.error(error)
+            toast.error("Ocurrió un error inesperado");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
         if (!open) return;
@@ -71,6 +136,8 @@ export default function ModalNuevoUsuario({open, onClose}: Props) {
                             <input
                                 type="text"
                                 placeholder="Nombre Completo"
+                                value={nombre}
+                                onChange={(e) => setNombre(e.target.value)}
                                 className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
                             />
                         </div>
@@ -81,6 +148,8 @@ export default function ModalNuevoUsuario({open, onClose}: Props) {
                             <input 
                                 type="email" 
                                 placeholder="correo@gmail.com"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                                 className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
                             />
                         </div>
@@ -90,7 +159,11 @@ export default function ModalNuevoUsuario({open, onClose}: Props) {
                             <label className="block text-sm font-medium text-gray-600 mb-2">
                                 Rol
                             </label>
-                            <select className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition">
+                            <select 
+                                value={rol}
+                                onChange={(e) => setRol(e.target.value)}
+                                className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
+                            >
                                 <option value="">
                                     Selecciona un Rol
                                 </option>
@@ -100,7 +173,7 @@ export default function ModalNuevoUsuario({open, onClose}: Props) {
                                 <option value="bodega">
                                     Bodega
                                 </option>
-                                <option value="Tienda">
+                                <option value="tienda">
                                     Tienda
                                 </option>
                             </select>
@@ -137,21 +210,35 @@ export default function ModalNuevoUsuario({open, onClose}: Props) {
                         <input
                             type="password"
                             placeholder="********"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
                             className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
                         />
                     </div>
                 </div>
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-4">
                     <button
-                        onClick={onClose}
+                        onClick={() => {
+                            if (!loading) onClose();
+                        }}
                         className="px-5 py-3 rounded-2xl border border-gray-300 hover:bg-gray-100 font-medium transition cursor-pointer"
                     >
                         Cancelar
                     </button>
                     <button
-                        className="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg transition cursor-pointer"
+                        onClick={crearUsuario}
+                        disabled={loading}
+                        className={`
+                            px-6 py-3 rounded-2xl text-white font-semibold shadow-lg transition
+                            ${loading
+                                ? "bg-blue-400 cursor-not-allowed"
+                                : "bg-blue-600 hover:bg-blue-700 cursor-pointer"
+                            }
+                        `}
                     >
-                        Crear Usuario
+                        {loading
+                            ? "Creando..."
+                            : "Crear Usuario"}
                     </button>
                 </div>
             </div>

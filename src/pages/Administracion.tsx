@@ -284,6 +284,7 @@ export default function Administracion () {
             <ModalNuevoUsuario
                 open={openModal}
                 onClose={() => setOpenModal(false)}
+                onUsuarioCreado={obtenerUsuarios}
             />
         </div>
     )

@@ -281,7 +281,7 @@ export default function Compras() {
     };
 
     return (
-        <div className="h-screen flex flex-col bg-gray-100 overflow-hidden">
+        <div className="h-[calc(100vh-48px)] flex flex-col overflow-hidden">
             <div className="p-4 flex flex-col h-full gap-4 overflow-hidden pb-10">
                 <div className="bg-white p-4 rounded-2xl shadow-md space-y-4">
                     <div className="flex gap-4 items-end">
@@ -452,7 +452,7 @@ export default function Compras() {
                         </p>
                     ) : (
                         <div className="flex flex-col h-full min-h-0">
-                            <div className="grid grid-cols-6 gap-2 px-4 py-3 border-b bg-gray-50 text-sm font-semibold text-gray-600">
+                            <div className="grid grid-cols-6 gap-2 items-center px-4 py-2 bg-slate-50 border-b border-slate-200 font-bold uppercase tracking-wide text-slate-500">
                                 <span className="col-span-2">Producto</span>
                                 <span className="text-center">Cantidad</span>
                                 <span className="text-center">Precio</span>
@@ -463,19 +463,21 @@ export default function Compras() {
                                 {items.map((item, i) => (
                                     <div 
                                         key={i}
-                                        className="grid grid-cols-6 gap-2 items-center px-4 py-3 border-b hover:bg-gray-50 transition"
+                                        className={`grid grid-cols-6 gap-2 items-center px-4 py-3 hover:bg-blue-50 transition ${
+                                            i % 2 === 0 ? "bg-white" : "bg-blue-50/50"
+                                        }`}
                                     >
-                                        <span className="col-span-2 font-medium">
+                                        <span className="col-span-2 font-semibold text-slate-800">
                                             {item.nombre}
                                         </span>
 
-                                        <span className="text-center font-medium">
+                                        <span className="text-center font-medium text-slate-700">
                                             {item.cantidad}
                                         </span>
-                                        <span className="text-center font-medium">
-                                            {item.precio}
+                                        <span className="text-center font-medium text-slate-700">
+                                            ${item.precio?.toFixed(2)}
                                         </span>
-                                        <span className="text-center font-semibold">
+                                        <span className="text-center font-bold text-green-700">
                                             ${(item.cantidad * (item.precio ?? 0)).toFixed(2)}
                                         </span>
                                         <div className="flex items-center justify-center gap-2">

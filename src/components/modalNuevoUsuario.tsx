@@ -1,4 +1,4 @@
-import { X, UserPlus } from "lucide-react";
+import { X, UserPlus, Eye, EyeOff } from "lucide-react";
 import type { Sucursal } from "../types";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -19,6 +19,8 @@ export default function ModalNuevoUsuario({open, onClose, onUsuarioCreado}: Prop
     const [password, setPassword] = useState("");
     const [rol, setRol] = useState("");
     const [loading, setLoading] = useState(false);
+    const [mostrarPassword, setMostrarPassword] = useState(false);
+
 
 
     const obtenerSucursales = async () => {
@@ -207,13 +209,26 @@ export default function ModalNuevoUsuario({open, onClose, onUsuarioCreado}: Prop
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-600 mb-2">Contraseña</label>
-                        <input
-                            type="password"
-                            placeholder="********"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
-                        />
+                        <div className="relative">
+                            <input
+                                type={mostrarPassword ? "text" : "password"}
+                                placeholder="********"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setMostrarPassword(!mostrarPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover: hover:text-gray-700 cursor-pointer"
+                            >
+                                {mostrarPassword ? (
+                                    <EyeOff size={20} />
+                                ) : (
+                                    <Eye size={20} />
+                                )}
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-4">

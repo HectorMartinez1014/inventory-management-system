@@ -3,9 +3,13 @@ import { UserCog, Users, Store, ShieldCheck, Plus, Search, MoreVertical } from "
 import type { Usuario } from "../types";
 import { supabase } from "../lib/supabase";
 import ModalNuevoUsuario from "../components/modalNuevoUsuario"
+import ModalEditarUsuario from "../components/modalEditarUsuario";
+import ModalResetPassword from "../components/ModalResetPassword";
+import ModalCambiarCorreo from "../components/modalCambiarCorreo";
+import toast from "react-hot-toast";
 
 type UsuarioDB = Omit<Usuario, "sucursal"> & {
-    sucursal: { nombre: string }[] | { nombre: string };
+    sucursal: { id: number; nombre: string }[] | { id: number; nombre: string };
 };
 
 export default function Administracion () {
@@ -13,24 +17,35 @@ export default function Administracion () {
     const [usuarios, setUsuarios] = useState<Usuario[]>([]);
     const [loading, setLoading] = useState(false);
     const [openModal, setOpenModal] = useState(false);
+    const [openEditar, setOpenEditar] = useState(false);
+    const [openResetPassword, setOpenResetPassword] = useState(false);
+    const [menuAbierto, setMenuAbierto] = useState<string | null>(null);
+    const [openCambiarCorreo, setOpenCambiarCorreo] = useState(false);
+    const [menuPosicion, setMenuPosicion] = useState({
+        top: 0,
+        left: 0
+    });
+    const [usuarioSeleccionado, setUsuarioSeleccionado] = useState<Usuario | null>(null);
 
     const usuariosFiltrados = usuarios.filter((usuario) => 
         usuario.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
         usuario.email.toLowerCase().includes(busqueda.toLowerCase())
     );
 
-    const usuariosActivos = usuarios.length;
+    const usuariosActivos = usuarios.filter(
+        (u) => u.activo
+    ).length;
 
     const admins = usuarios.filter(
-        (u) => u.rol === "admin"
+        (u) => u.rol === "admin" && u.activo
     ).length;
 
     const usuariosTienda = usuarios.filter(
-        (u) => u.rol === "tienda"
+        (u) => u.rol === "tienda" && u.activo
     ).length;
 
     const usuariosBodega = usuarios.filter(
-        (u) => u.rol === "bodega"
+        (u) => u.rol === "bodega" && u.activo
     ).length;
 
 
@@ -45,7 +60,7 @@ export default function Administracion () {
                 rol,
                 created_at,   
                 activo, 
-                sucursal:sucursales!usuarios_sucursal_id_fkey(nombre)
+                sucursal:sucursales!usuarios_sucursal_id_fkey(id, nombre)
             `)
             .order("nombre");
         if (error) {
@@ -76,6 +91,27 @@ export default function Administracion () {
         }
     };
 
+    const cambiarEstadoUsuario = async (
+        id: string,
+        activo: boolean
+    ) => {
+        const { error } = await supabase
+            .from("usuarios")
+            .update({ activo })
+            .eq("id", id);
+
+        if (error) {
+            toast.error("Error al actualizar usuario");
+            return;
+        }
+        toast.success(
+            activo
+                ? "Usuario activado"
+                : "Usuario desactivado"
+        );
+        await obtenerUsuarios();
+    }
+
     useEffect(() => {
         const cargar = async () => {
             await obtenerUsuarios();
@@ -84,7 +120,7 @@ export default function Administracion () {
     }, []);
 
     return (
-        <div className="min-h-screen bg-gray-100 p-6">
+        <div className="bg-gray-100 p-6">
             <div className="max-w-7xl mx-auto space-y-6">
                 <div className="bg-white rounded-3xl border border-gray-200 shadow-sm p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                     <div className="flex items-center gap-5">
@@ -176,7 +212,7 @@ export default function Administracion () {
                         Cargando usuarios...
                     </div>
                 ) : (
-                <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+                <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-visible">
                     <div className="p-6 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div>
                             <h2 className="text-2xl font-bold text-gray-800">
@@ -200,91 +236,201 @@ export default function Administracion () {
                             />
                         </div>
                     </div>
-                    <div className="overflow-x-auto">
-                        
-                        <table className="w-full">
-                            <thead className="bg-gray-50">
-                                <tr className="text-left">
-                                    <th className="px-6 py-4 text-sm font-semibold text-gray-600">
-                                        Usuario
-                                    </th>
-                                    <th className="px-6 py-4 text-sm font-semibold text-gray-600">
-                                        Rol
-                                    </th>
-                                    <th className="px-6 py-4 text-sm font-semibold text-gray-600">
-                                        Sucursal
-                                    </th>
-                                    <th className="px-6 py-4 text-sm font-semibold text-gray-600">
-                                        Estado
-                                    </th>
-                                    <th className="px-6 py-4 text-sm font-semibold text-gray-600 text-right">
-                                        Acciones
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {usuariosFiltrados.map((usuario) => (
-                                    <tr 
-                                        key={usuario.id}
-                                        className="border-t border-gray-100 hover:bg-gray-50 transition"
-                                    >
-                                        <td className="px-6 py-5">
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg">
-                                                    {usuario.nombre.charAt(0)}
-                                                </div>
-                                                <div>
-                                                    <p className="font-semibold text-gray-800">
-                                                        {usuario.nombre}
-                                                    </p>
-                                                    <p className="text-sm text-gray-500">
-                                                        {usuario.email}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-5">
-                                            <span
-                                                className={`px-3 py-1 rounded-full text-xs font-bold capitalize ${obtenerColorRol(usuario.rol)}`}
-                                            >
-                                                {usuario.rol}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-5 text-gray-700 font-medium">
-                                            {usuario.sucursal?.nombre || "Sin sucursal"}
-                                        </td>
-                                        <td className="px-6 py-5">
-                                            <span
-                                                className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                                    usuario.activo
-                                                        ? "bg-green-100 text-green-700"
-                                                        : "bg-red-100 text-red-700" 
-                                                }`}
-                                            >
-                                                {usuario.activo
-                                                    ? "Activo" 
-                                                    : "Inactivo"}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-5">
-                                            <div className="flex justify-end">
-                                                <button className="w-10 h-10 rounded-xl hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">
-                                                    <MoreVertical size={18}/>
-                                                </button>
-                                            </div>
-                                        </td>
+                        <div className="overflow-x-auto">
+
+                            
+                            <table className="w-full">
+                                <thead className="sticky top-0 bg-gray-50 z-10">
+                                    <tr className="text-left">
+                                        <th className="px-6 py-4 text-sm font-semibold text-gray-600">
+                                            Usuario
+                                        </th>
+                                        <th className="px-6 py-4 text-sm font-semibold text-gray-600">
+                                            Rol
+                                        </th>
+                                        <th className="px-6 py-4 text-sm font-semibold text-gray-600">
+                                            Sucursal
+                                        </th>
+                                        <th className="px-6 py-4 text-sm font-semibold text-gray-600">
+                                            Estado
+                                        </th>
+                                        <th className="px-6 py-4 text-sm font-semibold text-gray-600 text-right">
+                                            Acciones
+                                        </th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody className="overflow-visible">
+                                    {usuariosFiltrados.map((usuario) => (
+                                        <tr 
+                                            key={usuario.id}
+                                            className="border-t border-gray-100 hover:bg-gray-50 transition overflow-visible"
+                                        >
+                                            <td className="px-6 py-5">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg">
+                                                        {usuario.nombre.charAt(0)}
+                                                    </div>
+                                                    <div>
+                                                        <p className="font-semibold text-gray-800">
+                                                            {usuario.nombre}
+                                                        </p>
+                                                        <p className="text-sm text-gray-500">
+                                                            {usuario.email}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-5">
+                                                <span
+                                                    className={`px-3 py-1 rounded-full text-xs font-bold capitalize ${obtenerColorRol(usuario.rol)}`}
+                                                >
+                                                    {usuario.rol}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-5 text-gray-700 font-medium">
+                                                {usuario.sucursal?.nombre || "Sin sucursal"}
+                                            </td>
+                                            <td className="px-6 py-5">
+                                                <span
+                                                    className={`px-3 py-1 rounded-full text-xs font-bold ${
+                                                        usuario.activo
+                                                            ? "bg-green-100 text-green-700"
+                                                            : "bg-red-100 text-red-700" 
+                                                    }`}
+                                                >
+                                                    {usuario.activo
+                                                        ? "Activo" 
+                                                        : "Inactivo"}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-5 relative overflow-visible">
+                                                <div className="flex justify-end gap-2 items-center">
+
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+
+                                                                const rect = e.currentTarget.getBoundingClientRect();
+
+                                                                setMenuPosicion({
+                                                                    top: rect.bottom - 180,
+                                                                    left: rect.left - 200
+                                                                });
+
+                                                                setUsuarioSeleccionado(usuario);
+
+                                                                setMenuAbierto(
+                                                                    menuAbierto === usuario.id
+                                                                        ? null
+                                                                        : usuario.id
+                                                                );
+                                                            }}
+                                                            className="w-10 h-10 rounded-xl hover:bg-gray-100 flex items-center justify-center transition cursor-pointer"
+                                                        >
+                                                            <MoreVertical size={18}/>
+                                                        </button>
+                                                        
+                                                        
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
-                </div>
                 )}
             </div>
+            {menuAbierto && (
+                <>
+                    <div
+                        className="fixed inset-0 z-40"
+                        onClick={() => setMenuAbierto(null)}
+                    />
+
+                    <div
+                        className="fixed w-56 bg-white border border-gray-200 rounded-2xl shadow-2xl z-50 overflow-hidden"
+                        style={{
+                            top: menuPosicion.top,
+                            left: menuPosicion.left
+                        }}
+                    >
+                        <button
+                            className={`w-full text-left px-4 py-3 transition text-sm font-medium cursor-pointer
+                                ${
+                                    usuarioSeleccionado?.activo
+                                        ? "text-red-600 hover:bg-red-50"
+                                        : "text-green-600 hover:bg-green-50"
+                                }
+                            `}
+                            onClick={() => {
+                                if (!usuarioSeleccionado) return;
+
+                                void cambiarEstadoUsuario(
+                                    usuarioSeleccionado.id,
+                                    !usuarioSeleccionado.activo
+                                );
+
+                                setMenuAbierto(null);
+                            }}
+                        >
+                            {usuarioSeleccionado?.activo
+                                ? "Desactivar usuario"
+                                : "Activar usuario"}
+                        </button>
+
+                        <button
+                            className="w-full text-left px-4 py-3 hover:bg-gray-50 transition text-sm font-medium cursor-pointer text-gray-700"
+                            onClick={() => {
+                                setOpenEditar(true);
+                                setMenuAbierto(null);
+                            }}
+                        >
+                            Editar usuario
+                        </button>
+
+                        <button
+                            className="w-full text-left px-4 py-3 hover:bg-gray-50 transition text-sm font-medium cursor-pointer text-gray-700 border-t border-gray-100"
+                            onClick={() => {
+                                setOpenResetPassword(true);
+                                setMenuAbierto(null);
+                            }}
+                        >
+                            Resetear contraseña
+                        </button>
+                        <button
+                            className="w-full text-left px-4 py-3 hover:bg-gray-50 transition text-sm font-medium cursor-pointer text-gray-700 border-t border-gray-100"
+                            onClick={() => {
+                                setOpenCambiarCorreo(true);
+                                setMenuAbierto(null);
+                            }}
+                        >
+                            Cambiar Correo
+                        </button>
+                    </div>
+                </>
+            )}
             <ModalNuevoUsuario
                 open={openModal}
                 onClose={() => setOpenModal(false)}
                 onUsuarioCreado={obtenerUsuarios}
+            />
+            <ModalEditarUsuario
+                open={openEditar}
+                onClose={() => setOpenEditar(false)}
+                usuario={usuarioSeleccionado}
+                onUsuarioActualizado={obtenerUsuarios}
+            />
+            <ModalResetPassword
+                open={openResetPassword}
+                onClose={() => setOpenResetPassword(false)}
+                usuario={usuarioSeleccionado}
+            />
+            <ModalCambiarCorreo
+                open={openCambiarCorreo}
+                onClose={() => setOpenCambiarCorreo(false)}
+                usuario={usuarioSeleccionado}
+                onActualizarCorreo={obtenerUsuarios}
             />
         </div>
     )

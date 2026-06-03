@@ -5,6 +5,7 @@ export type Usuario = {
     rol: "admin" | "bodega" | "tienda";
     created_at: string;
     sucursal: {
+        id: number;
         nombre: string;
     };
     activo: boolean;

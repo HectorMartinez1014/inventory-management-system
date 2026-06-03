@@ -21,7 +21,7 @@ export default function Sidebar() {
     }, []);
 
     return (
-        <div className="w-64 h-screen bg-gray-900 text-white p-4 flex flex-col justify-between">
+        <div className="fixed left-0 top-0 w-64 h-screen bg-gray-900 text-white p-4 flex flex-col justify-between">
             <div>
                 <h1 className="text-x1 font-bold mb-6">Bodega</h1>
                 <nav className="flex flex-col gap-2">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { X } from "lucide-react";
 
 type Props = {
   onClose: () => void;
@@ -132,26 +133,26 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
 
   return (
     
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
 
         {/* HEADER */}
         
         <div className="border-b px-6 py-4 flex justify-between items-start">
             
             <div>
-                <h2 className="text-xl font-semibold text-gray-800">
+                <h2 className="text-2xl font-bold text-gray-900">
                     Nuevo Producto
                 </h2>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-gray-500 mt-1">
                     Agrega un nuevo producto al inventario
                 </p>
             </div>
             <button
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-600 text-x1 font-bold cursor-pointer"
+                className="text-gray-400 hover:text-gray-600 transition cursor-pointer"
             >
-                X
+                <X size={28} />
             </button>
         </div>
         {/* MENSAJES */}
@@ -201,7 +202,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
                 className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
                 value={piezas}
                 placeholder="Piezas"
-                onChange={(e) => setPiezas(e.target.value)}
+                onChange={(e) => setPiezas(String(Math.max(0, Number(e.target.value))))}
                 onKeyDown={(e) => handleEnter(e, impuestoRef)}
               />
             </div>
@@ -212,6 +213,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
                 <label className="flex items-center gap-2 text-sm">
                   <input 
                     type="checkbox" 
+                    className="w-4 h-4 accent-blue-600"
                     checked={impuesto !== null}
                     onChange={(e) => 
                       setImpuesto(e.target.checked ? "IVA" : null)
@@ -242,7 +244,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
                 className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
                 value={precioVenta}
                 placeholder="Precio Venta"
-                onChange={(e) => setPrecioVenta(e.target.value)}
+                onChange={(e) => setPrecioVenta(String(Math.max(0, Number(e.target.value))))}
                 onKeyDown={(e) => handleEnter(e, precioMayoreoRef)}
               />
             </div>
@@ -255,7 +257,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
                 className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
                 value={precioMayoreo}
                 placeholder="Precio Mayoreo"
-                onChange={(e) => setPrecioMayoreo(e.target.value)}
+                onChange={(e) => setPrecioMayoreo(String(Math.max(0, Number(e.target.value))))}
                 onKeyDown={(e) => handleEnter(e, stockMinimoRef)}
               />
             </div>
@@ -268,7 +270,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
                 className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
                 value={stockMinimo}
                 placeholder="Min Stock"
-                onChange={(e) => setStockMinimo(e.target.value)}
+                onChange={(e) => setStockMinimo(String(Math.max(0, Number(e.target.value))))}
                 onKeyDown={(e) => handleEnter(e, guardarRef)}
               />
             </div>

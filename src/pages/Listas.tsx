@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { Lista } from "../types";
+import { useNavigate } from "react-router-dom";
 
 export default function Listas() {
     const [listas, setListas] = useState<Lista[]>([])
     const [loading, setLoading] = useState(false);
-
+    const navigate = useNavigate();
     const obtenerListas = async () => {
         setLoading(true);
         const hoy = new Date().toLocaleDateString("en-CA");
@@ -33,6 +34,17 @@ export default function Listas() {
     const listasPendientes = listas.filter((l) => l.estado === "pendiente").length;
     const listasSurtidas = listas.filter((l) => l.estado === "surtida").length 
     const productosSolicitados = listas.reduce((acc, lista) => acc + (lista.detalle_lista?.length || 0), 0);
+    const [filtro, setFiltro] = useState<"todas" | "pendiente" | "surtida">("todas")
+
+    const listasFiltradas = listas.filter((lista) => {
+        if (filtro === "todas") return true;
+        return lista.estado === filtro;
+    });
+
+    const porcentaje =
+        listas.length === 0
+            ? 0
+            : Math.round((listasSurtidas / listas.length) * 100);
 
     useEffect(() => {
         const cargar = async () => {
@@ -46,11 +58,28 @@ export default function Listas() {
     return (
         <div className="min-h-screen bg-gray-100 p-6">
             <div className="max-w-7xl mx-auto space-y-6">
+                <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-200">
+                    <p className="text-gray-500 text-sm">
+                        Avance del día
+                    </p>
+
+                    <h2 className="text-4xl font-bold text-blue-600 mt-2">
+                        {porcentaje}%
+                    </h2>
+                </div>
                 <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div>
                         <h1 className="text-3xl font-bold text-gray-800">
                             Listas de surtido
                         </h1>
+                        <p className="text-gray-500 mt-1">
+                            {new Date().toLocaleDateString("es-MX", {
+                                weekday: "long",
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric"
+                            })}
+                        </p>
                         <p className="text-gray-500 mt-1">Control diario de faltantes y surtido de sucursales</p>
                     </div>
                     <div className="flex gap-3">
@@ -90,16 +119,52 @@ export default function Listas() {
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xl font-bold text-gray-800">Listas del día</h2>
                         <div className="flex gap-2">
-                            <button className="px-4 py-2 rounded-xl bg-yellow-100 text-yellow-700 text-sm font-medium hover:bg-yellow-200 transition cursor-pointer">
+                            <button
+                                onClick={() => setFiltro("pendiente")}
+                                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
+                                    filtro === "pendiente"
+                                        ? "bg-yellow-100 text-yellow-700"
+                                        : "bg-gray-200 text-gray-700"
+                                }`}
+                            >
                                 Pendientes
                             </button>
-                            <button className="px-4 py-2 rounded-xl bg-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-300 transition cursor-pointer">
+
+                            <button
+                                onClick={() => setFiltro("surtida")}
+                                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
+                                    filtro === "surtida"
+                                        ? "bg-green-100 text-green-700"
+                                        : "bg-gray-200 text-gray-700"
+                                }`}
+                            >
+                                Surtidas
+                            </button>
+
+                            <button
+                                onClick={() => setFiltro("todas")}
+                                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
+                                    filtro === "todas"
+                                        ? "bg-blue-100 text-blue-700"
+                                        : "bg-gray-200 text-gray-700"
+                                }`}
+                            >
                                 Todas
                             </button>
                         </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                        {listas.map((lista) => {
+                        {listasFiltradas.length === 0 && (
+                            <div className="bg-white rounded-3xl p-10 text-center shadow-sm">
+                                <h3 className="text-lg font-semibold text-gray-700">
+                                    No hay listas
+                                </h3>
+                                <p className="text-gray-500 mt-2">
+                                    No existen listas para mostrar con el filtro seleccionado.
+                                </p>
+                            </div>
+                        )}
+                        {listasFiltradas.map((lista) => {
                             const pendiente = lista.estado === "pendiente";
                             return (
                                 <div
@@ -122,7 +187,7 @@ export default function Listas() {
                                                 </p>
                                             </div>
                                             <span
-                                                    className={`px-3 py-1 rounded-full text-xs font-bold ${                                                        pendiente
+                                                    className={`px-3 py-1 rounded-full text-xs font-bold ${ pendiente
                                                         ? "bg-yellow-100 text-yellow-700"
                                                         : "bg-green-100 text-green-700"
                                                 }`}
@@ -154,12 +219,15 @@ export default function Listas() {
                                         <div className="flex gap-3 pt-2">
                                             <button className="flex-1 px-4 py-4 rounded-2xl bg-gray-100 hover:bg-gray-200 transition font-medium cursor-pointer">
                                                 Ver
-                                                </button>                                                <button className={`flex-1 px-4 py-3 rounded-2xl text-white font-semibold transition shadow-lg cursor-pointer ${
+                                            </button>                                                
+                                            <button 
+                                                onClick={() => navigate(`/listas/${lista.id}`)}
+                                                className={`flex-1 px-4 py-3 rounded-2xl text-white font-semibold transition shadow-lg cursor-pointer ${
                                                 pendiente
                                                     ? "bg-blue-600 hover:bg-blue-700"
                                                     : "bg-green-600 hover:bg-green-700"
                                             }`}>
-                                                {pendiente ? "Entrar" : "Detalle"}
+                                                {pendiente ? "Capturar faltantes" : "Ver detalle"}
                                             </button>
                                         </div>
                                     </div>

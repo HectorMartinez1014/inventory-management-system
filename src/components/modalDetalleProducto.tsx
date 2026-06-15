@@ -2,6 +2,7 @@ import type { Producto, PrecioProveedor } from "../types";
 import { supabase } from "../lib/supabase";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { X } from "lucide-react";
 
 type Props = {
     producto: Producto;
@@ -142,14 +143,14 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
     if (!producto) return null;
     
     return(
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 ">
-            <div className="bg-white overflow-hidden rounded-2x1 shadow-2xl w-full max-w-md">
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+            <div className="bg-white overflow-hidden rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col">
                 <div className="bg-linear-to-r from-blue-600 to-blue-500 px-6 py-4 text-white flex justify-between items-center">
                     <div>
-                        <h2 className="text-lg font-semibold">Producto</h2>
-                        <p className=" opacity-80">{producto.nombre}</p>
+                        <h2 className="text-xl font-bold">Producto</h2>
+                        <p className="text-white/80">{producto.nombre}</p>
                     </div>
-                    <button className="cursor-pointer text-white text-x1 hover:opacity-70" onClick={onClose}>X</button>
+                    <button className="cursor-pointer text-white text-x1 hover:opacity-70" onClick={onClose}><X size={20}/></button>
                 </div>
                 <div>
                     {errorMsg && (
@@ -194,6 +195,8 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                             <p className="text-gray-900">Piezas</p>
                             {editando ? (
                                 <input 
+                                    type="number"
+                                    min={0}
                                     name="piezas"
                                     value={form.piezas}
                                     onChange={handleChange}
@@ -242,7 +245,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                                         </span>
                                     ) : (
                                         <span className="px-3 py-1 rounded-full bg-gray-200 text-gray-600 text-xs font-semibold">
-
+                                            Sin impuesto
                                         </span>
                                     )}
                                 </div>
@@ -255,6 +258,8 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                             <p className="font-semibold text-green-600">Precio Venta:</p>
                             {editando ? (
                                 <input 
+                                    type="number"
+                                    min={0}
                                     name="precio_venta"
                                     value={form.precio_venta}
                                     onChange={handleChange}
@@ -265,10 +270,12 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated}: Pr
                             )}
                         </div>
 
-                        <div className="flex-1 bg-blue-50 border-blue-200 rounded-xl p-4 text-center">
-                            <p className="font-semibold text-blue-600">Precio Mayorero:</p>
+                        <div className="flex-1 bg-blue-50 border border-blue-200 rounded-xl p-4 text-center">
+                            <p className="font-semibold text-blue-600">Precio Mayoreo:</p>
                             {editando ? (
                                 <input
+                                    type="number"
+                                    min={0}
                                     name="precio_mayoreo"
                                     value={form.precio_mayoreo}
                                     onChange={handleChange}

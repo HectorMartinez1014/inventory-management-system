@@ -60,35 +60,57 @@ export default function Productos() {
 
     return (
         <div className="p-6">
-            <h1 className="text-2xl font-bold mb-6">Productos</h1>
-            <button className="bg-blue-600 text-white px-4 py-2 rounded mb-4 cursor-pointer hover:bg-blue-800" onClick={() => setMostrarModal(true)}>
-                + Nuevo Producto
-            </button>
-            <input type="text" placeholder="Buscar Producto..." className="border p-2 rounded mb-4 ml-4" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}/>
-            <table className="w-full bg-white shadow rounded-lg">
-                <thead className="bg-black text-white">
-                    <tr>
-                        <th className="p-3 text-left">ID</th>
-                        <th className="p-3 text-left">Nombre</th>
-                        <th className="p-3 text-left">Venta</th>
-                        <th className="p-3 text-left">Mayoreo</th>
-                        <th className="p-3 text-left">Piezas</th>
-                        <th className="p-3 text-left">Impuesto</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {productosFiltrados.map((p) => (
-                        <tr key={p.id} className="hover:bg-gray-100 cursor-pointer" onClick={() => setProductoSeleccionado(p)}>
-                            <td className="p-3">{p.codigo_barras}</td>
-                            <td className="p-3">{p.nombre}</td>
-                            <td className="p-3">{p.precio_venta}</td>
-                            <td className="p-3">{p.precio_mayoreo}</td>
-                            <td className="p-3">{p.piezas}</td>
-                            <td className="p-3">{p.impuesto}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <div className="flex items-center justify-between mb-6">
+                <h1 className="text-2xl font-bold">Productos</h1>
+
+                <div className="flex gap-3">
+                    <input
+                        type="text"
+                        placeholder="Buscar producto..."
+                        className="border p-2 rounded-xl w-72 focus:ring-2 focus:ring-blue-500 outline-none"
+                        value={busqueda}
+                        onChange={(e) => setBusqueda(e.target.value)}
+                    />
+
+                    <button
+                        className="bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition"
+                        onClick={() => setMostrarModal(true)}
+                    >
+                        + Nuevo Producto
+                    </button>
+                </div>
+            </div>
+            <p className="text-sm text-gray-500 mb-3">
+                {productosFiltrados.length} productos encontrados
+            </p>
+            <div className="bg-white rounded-2xl shadow-md overflow-hidden">
+                <div className="max-h-[70vh] overflow-y-auto">
+                    <table className="w-full">
+                        <thead className="sticky top-0 bg-gray-50 border-b">
+                            <tr>
+                                <th className="p-3 text-left">Código</th>
+                                <th className="p-3 text-left">Nombre</th>
+                                <th className="p-3 text-center">Precio venta</th>
+                                <th className="p-3 text-center">Precio mayoreo</th>
+                                <th className="p-3 text-center">Existencia</th>
+                                <th className="p-3 text-center">Impuesto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {productosFiltrados.map((p) => (
+                                <tr key={p.id} className="hover:bg-gray-100 cursor-pointer" onClick={() => setProductoSeleccionado(p)}>
+                                    <td className="p-3 text-left text-sm font-semibold text-gray-600">{p.codigo_barras}</td>
+                                    <td className="p-3 text-left text-sm font-semibold text-gray-600">{p.nombre}</td>
+                                    <td className="p-3 text-center text-sm font-semibold text-gray-600">${Number(p.precio_venta).toFixed(2)}</td>
+                                    <td className="p-3 text-center text-sm font-semibold text-gray-600">${Number(p.precio_mayoreo).toFixed(2)}</td>
+                                    <td className="p-3 text-center text-sm font-semibold text-gray-600">{p.piezas}</td>
+                                    <td className="p-3 text-center text-sm font-semibold text-gray-600">{p.impuesto}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
             {mostrarModal && (
                 <ModalNuevoProducto
                     onClose={() => setMostrarModal(false)}

@@ -32,9 +32,23 @@ export default function Listas() {
     };
 
     const listasPendientes = listas.filter((l) => l.estado === "pendiente").length;
-    const listasSurtidas = listas.filter((l) => l.estado === "surtida").length 
-    const productosSolicitados = listas.reduce((acc, lista) => acc + (lista.detalle_lista?.length || 0), 0);
-    const [filtro, setFiltro] = useState<"todas" | "pendiente" | "surtida">("todas")
+    const listasSurtidas = listas.filter((l) => l.estado === "surtida").length; 
+    const listasSurtiendo = listas.filter((l) => l.estado === "surtiendo").length;
+    const [filtro, setFiltro] = useState<"todas" | "pendiente" | "surtida" | "surtiendo">("todas");
+
+    const iniciarSurtido = async (listaId: number) => {
+        const { error } = await supabase
+            .from("listas")
+            .update({
+                estado:"surtiendo"
+            })
+            .eq("id", listaId);
+        if (error) {
+            console.error(error);
+            return;
+        }
+        navigate(`/surtido/${listaId}`)
+    };
 
     const listasFiltradas = listas.filter((lista) => {
         if (filtro === "todas") return true;
@@ -110,8 +124,8 @@ export default function Listas() {
                         <h2 className="text-4xl font-bold text-green-600 mt-2">{listasSurtidas}</h2>
                     </div>
                     <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-200">
-                        <p className="text-gray-500 text-sm">Productos solicitados</p>
-                        <h2 className="text-4xl font-bold text-blue-600 mt-2">{productosSolicitados}</h2>
+                        <p className="text-gray-500 text-sm">Listas surtiendo</p>
+                        <h2 className="text-4xl font-bold text-blue-600 mt-2">{listasSurtiendo}</h2>
                     </div>
                 </div>
                 )}
@@ -140,6 +154,17 @@ export default function Listas() {
                             >
                                 Surtidas
                             </button>
+                                
+                            <button
+                                onClick={() => setFiltro("surtiendo")}
+                                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
+                                    filtro === "surtiendo"
+                                        ? "bg-red-100 text-red-700"
+                                        : "bg-gray-200 text-gray-700" 
+                                }`}
+                            >
+                                Surtiendo    
+                            </button>   
 
                             <button
                                 onClick={() => setFiltro("todas")}
@@ -166,6 +191,7 @@ export default function Listas() {
                         )}
                         {listasFiltradas.map((lista) => {
                             const pendiente = lista.estado === "pendiente";
+                            const surtiendo = lista.estado === "surtiendo";
                             return (
                                 <div
                                     key={lista.id}
@@ -173,7 +199,7 @@ export default function Listas() {
                                 >
                                     <div
                                         className={`h-2 w-full ${
-                                            pendiente ? "bg-yellow-500" : "bg-green-500"
+                                            pendiente ? "bg-yellow-500" : surtiendo  ? "bg-blue-500" : "bg-green-500" 
                                         }`}
                                     />
                                     <div className="p-6 space-y-5">
@@ -189,10 +215,13 @@ export default function Listas() {
                                             <span
                                                     className={`px-3 py-1 rounded-full text-xs font-bold ${ pendiente
                                                         ? "bg-yellow-100 text-yellow-700"
+                                                        : surtiendo
+                                                        ? "bg-blue-100 text-blue-700"
+
                                                         : "bg-green-100 text-green-700"
                                                 }`}
                                             >
-                                                {pendiente ? "Pendiente" : "Surtida"}
+                                                {pendiente ? "Pendiente" : surtiendo ? "Surtiendo" : "Surtida"}
                                             </span>
                                         </div>
                                         <div className="grid grid-cols-2 gap-3">
@@ -217,8 +246,22 @@ export default function Listas() {
                                             </div>
                                         </div>
                                         <div className="flex gap-3 pt-2">
-                                            <button className="flex-1 px-4 py-4 rounded-2xl bg-gray-100 hover:bg-gray-200 transition font-medium cursor-pointer">
-                                                Ver
+                                            <button 
+                                                className="flex-1 px-4 py-4 rounded-2xl bg-gray-100 hover:bg-gray-200 transition font-medium cursor-pointer"
+                                                onClick={() => {
+                                                    if (lista.estado === "pendiente") {
+                                                        void iniciarSurtido(lista.id);
+                                                    } else {
+                                                        navigate(`/surtido/${lista.id}`);
+                                                    }
+                                                }}
+                                            >
+                                                {lista.estado === "pendiente"
+                                                    ? "Iniciar surtido"
+                                                    : lista.estado === "surtiendo"
+                                                    ? "Continuar surtiendo"
+                                                    : "Ver surtido"
+                                                }
                                             </button>                                                
                                             <button 
                                                 onClick={() => navigate(`/listas/${lista.id}`)}

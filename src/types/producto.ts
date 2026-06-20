@@ -8,4 +8,5 @@ export type Producto = {
     precio_mayoreo: number;
     precio: number;
     usa_impuesto: boolean;
+    cantidad?: number;
 };

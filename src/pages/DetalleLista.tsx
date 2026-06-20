@@ -1,15 +1,26 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom"
 import { supabase } from "../lib/supabase";
-import type { Producto, Lista } from "../types";
+import type { ListaDetalle } from "../types";
+import ModalAgregarProductoLista from "../components/modalAgregarProductoLista";
+import ModalEditarCantidad from "../components/modalEditarCantidad";
+import ModalConfirmarEliminar from "../components/modalConfirmarEliminar";
 
 export default function DetalleLista() {
     const navigate = useNavigate();
     const { id } = useParams();
-
-    const [lista, setLista] = useState<any>(null);
+    const [busqueda, setBusqueda] = useState("");
+    const [lista, setLista] = useState<ListaDetalle | null>(null);
     const [loading, setLoading] = useState(true);
-    const cargarLista = async () => {
+    const [mostrarModal, setMostrarModal] = useState(false);
+    const [mostrarModalCantidad, setMostrarModalCantidad] = useState(false);
+    const [mostrarModalEliminar, setMostrarModalEliminar] = useState(false);
+    const [detalleEliminar, setDestalleEliminar] = useState<number | null>(null);
+    const [detalleEditar, setDetalleEditar] = useState<number | null>(null);
+    const [nuevaCantidad, setNuevaCantidad] = useState(1);
+    const [nombre, setNombre] = useState("");
+    
+    const cargarLista = useCallback(async () => {
         setLoading(true);
 
         const { data, error } = await supabase
@@ -31,18 +42,27 @@ export default function DetalleLista() {
                 )    
             `)
             .eq ("id", id)
-            .single();
+            .single<ListaDetalle>();
         if (error) {
             console.error(error);
         } else {
             setLista(data)
+            console.log(data)
         }
         setLoading(false);
-    };
+    }, [id]);
+
+    const productosFiltrados = lista?.detalle_lista.filter((item) => 
+        item.producto.nombre
+            .toLowerCase()
+            .includes(busqueda.toLowerCase())
+    ) ?? [];
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         void cargarLista();
-    }, [id]);
+    }, [cargarLista]);
+    
 
     if (loading) {
         return (
@@ -74,11 +94,8 @@ export default function DetalleLista() {
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div>
                             <h1 className="text-3xl font-bold text-gray-800">
-                                Lista #{lista.id}
+                                Lista de {lista.sucursal.nombre}
                             </h1>
-                            <p className="text-gray-500 mt-1">
-                                {lista.sucursal?.nombre}
-                            </p>
                             <p className="text-sm text-gray-400 mt-1">
                                 {lista.fecha}
                             </p>
@@ -127,17 +144,27 @@ export default function DetalleLista() {
                         </h2>
                     </div>
                 </div>
-                {pendiente && (
-                    <div className="flex justify-end">
-                        <button className="px-5 py-3 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer">
-                            + Agregar producto
-                        </button>
-                    </div>
-                )}
+                
                 <div className="space-y-4">
                     <h2 className="text-xl font-bold text-gray-800">
                         Productos solicitados
                     </h2>
+                     <div className="flex flex-col md:flex-row gap-3">
+                        <input
+                            type="text"
+                            placeholder="Buscar producto..."
+                            className="flex-1 bg-white border border-gray-200 rounded-2xl px-4 py-3"
+                            value={busqueda}
+                            onChange={(e) => setBusqueda(e.target.value)}
+                        />
+                        {pendiente && (
+                            <button className="px-5 py-3 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer"
+                                onClick={() => setMostrarModal(true)}
+                            >
+                                + Agregar producto
+                            </button>
+                        )}
+                    </div>
                     {lista.detalle_lista?.length === 0 ? (
                         <div className="bg-white rounded-3xl border border-gray-200 p-10 text-center">
                             <p className="text-gray-500">
@@ -145,39 +172,122 @@ export default function DetalleLista() {
                             </p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                            {lista.detalle_lista.map((item: Producto) => (
-                                <div 
-                                    key={item.id}
-                                    className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 hover:shadow-md transition"
-                                >
-                                    <h3 className="font-bold text-lg text-gray-800">
-                                        {item.nombre}
-                                    </h3>
-                                    <p className="text-sm text-gray-500 mt-1">
-                                        Código: {item.codigo_barras}
-                                    </p>
-                                    <div className="mt-4">
-                                        <span className="text-sm text-gray-500">
-                                            Cantidad Solicitada
-                                        </span>
-                                        <h4 className="text-3xl font-bold text-blue-600 mt-1">
-                                            {item.cantidad}
-                                        </h4>
+                        <div className="space-y-4">
+                           
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                
+                                {productosFiltrados.map((item) => (
+                                    <div 
+                                        key={item.id}
+                                        className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 hover:shadow-md transition overflow-hidden"
+                                    >
+                                        <div className="p-5">
+                                            <div className="flex justify-between items-start gap-3">
+                                                <div>
+                                                    <h3 className="font-bold text-lg text-gray-800">
+                                                        {item.producto?.nombre}
+                                                    </h3>
+                                                    <p className="text-sm text-gray-500">
+                                                        Código: {item.producto?.codigo_barras}
+                                                    </p>
+                                                </div>
+                                                <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">
+                                                    x{item.cantidad}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="mt-4 items-center justify-center bg-blue-50 rounded-2xl py-6">
+                                            <div className="text-center">
+                                                <p className="text-xs uppercase text-blue-500">
+                                                    Cantidad
+                                                </p>
+                                                <p className="text-5xl font-extrabold text-blue-700">
+                                                    {item.cantidad}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        {pendiente && (
+                                                <div className="border-t border-gray-100 flex gap-2 p-4">
+                                                    <button 
+                                                        onClick={() => {
+                                                            setDetalleEditar(item.id);
+                                                            setNuevaCantidad(item.cantidad);
+                                                            setMostrarModalCantidad(true)
+                                                        }}
+                                                        className="flex-1 bg-blue-500 hover:bg-blue-600 text-white rounded-xl py-2 font-medium cursor-pointer">
+                                                        Editar
+                                                    </button>
+                                                    <button 
+                                                        onClick={() => {
+                                                            setDestalleEliminar(item.id)
+                                                            setMostrarModalEliminar(true);
+                                                            setNombre(item.producto.nombre)
+                                                        }}
+                                                        className="flex-1 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium cursor-pointer"
+                                                    >
+                                                        Eliminar
+                                                    </button>
+                                                </div>
+                                            )}
                                     </div>
-                                </div>
-                            ))}
+                                ))}
+                            </div>
                         </div>
                     )}
                 </div>
-                {pendiente && (
-                    <div className="sticky bottom-4">
-                        <button className="w-full  bg-green-700 hover:bg-green-700 text-white py-4 rounded-3xl font-bold text-lg shadow-xl transition cursor-pointer">
-                            Confirmar lista
-                        </button>
-                    </div>
-                )}
             </div>
+            <ModalAgregarProductoLista
+                open={mostrarModal}
+                listaId={lista.id}
+                onClose={() => setMostrarModal(false)}
+                onAdded={cargarLista}
+            />
+            <ModalEditarCantidad
+                open={mostrarModalCantidad}
+                cantidadActual={nuevaCantidad}
+                onClose={() => {
+                    setMostrarModalCantidad(false);
+                    setDetalleEditar(null);
+                }}
+                onSave={async (cantidad) => {
+                    if (!detalleEditar) return;
+
+                    const {error} = await supabase.rpc(
+                        "actualizar_cantidad_lista",
+                        {
+                            p_detalle_id: detalleEditar,
+                            p_cantidad: cantidad,
+                        }
+                    );
+                    if (error) {
+                        console.error(error);
+                        return;
+                    }
+                    setMostrarModalCantidad(false);
+                    setDetalleEditar(null);
+                    await cargarLista();
+                }}
+            />
+
+            <ModalConfirmarEliminar
+                open={mostrarModalEliminar}
+                nombre={nombre}
+                onClose={() => setMostrarModalEliminar(false)}
+                onConfirm={async () => {
+                    if (!detalleEliminar) return;
+                    const {error} = await supabase.rpc(
+                        "eliminar_producto_lista",
+                        {
+                            p_detalle_id: detalleEliminar,
+                        }
+                    );
+                    if (!error) {
+                        await cargarLista();
+                    }
+                    setMostrarModalEliminar(false);
+                    setDestalleEliminar(null);
+                }}
+            />
         </div>
     );
 }

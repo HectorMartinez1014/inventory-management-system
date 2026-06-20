@@ -6,3 +6,5 @@ export * from "./preciosProveedor";
 export * from "./lista";
 export * from "./usuario";
 export * from "./sucursal";
+export * from "./listaDetalle";
+export * from "./productoBusqueda";

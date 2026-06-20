@@ -1,7 +1,7 @@
 export type Lista = {
     id: number;
     fecha: string;
-    estado: "pendiente" | "surtida";
+    estado: "pendiente" | "surtida" | "surtiendo";
     creada_automaticamente: boolean;
     sucursal: {
         nombre: string;

@@ -1,13 +1,16 @@
 import type { Producto, PreciosProveedor } from "../types";
 import { useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
 
 type Props = {
     open: boolean;
     producto: Producto | null;
     proveedorId: number | null,
     precio: number;
-    cantidad: number;
+    cantidadCompra: number;
     otrosPrecios: PreciosProveedor[];
+    pesoTotal: number | null;
+    setPesoTotal: (value: number | null) => void;
     onClose: () => void;
     onConfirm: (precio: number) => void;
     setPrecio: (value: number) => void;
@@ -19,8 +22,10 @@ export default function ModalProducto({
     producto,
     proveedorId,
     precio,
-    cantidad,
+    cantidadCompra,
     otrosPrecios,
+    pesoTotal,
+    setPesoTotal,
     onClose,
     onConfirm,
     setPrecio,
@@ -36,6 +41,9 @@ export default function ModalProducto({
             ? Number((precio / (1 + tasa)).toFixed(2))
             : precio
     );
+    const importe = producto?.requiere_peso
+        ? (pesoTotal ?? 0) * precioFinal
+        : cantidadCompra * precioFinal;
     const inputPrecioFinalRef = useRef<HTMLInputElement>(null);
     const inputPrecioBase = useRef<HTMLInputElement>(null);
 
@@ -77,6 +85,10 @@ export default function ModalProducto({
         onKeyDown={(e) => {
                 if (e.key === "Enter") {
                     e.preventDefault();
+                    if (producto.requiere_peso && (!pesoTotal || pesoTotal <= 0)) {
+                        toast.error("Debes capturar el peso")
+                        return;
+                    }
                     setPrecio(precioFinal);
                     onConfirm(precioFinal);
                 }
@@ -160,14 +172,14 @@ export default function ModalProducto({
 
                     
                     <div>
-                        <label className="text-sm text-gray-500">Cantidad</label>
+                        <label className="text-sm text-gray-500">Cantidad ({producto.unidad_compra})</label>
                         <input 
                             ref={inputCantidadRef}
                             onFocus={(e) => e.target.select()}
                             type="number" 
                             min={0}
                             step="0.01"
-                            value={cantidad}
+                            value={cantidadCompra}
                             onChange={(e) => setCantidad(Math.max(1, Number(e.target.value)))}
                             onKeyDown={(e) => {
                                 if (e.key === "-") {
@@ -182,14 +194,38 @@ export default function ModalProducto({
                             className="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
                             autoFocus
                         />
+                        {producto.requiere_peso && (
+                            <div>
+                                <label className="text-sm text-gray-500">
+                                    Peso total (kg)
+                                </label>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    value={pesoTotal ?? ""}
+                                    onChange={(e) =>
+                                        setPesoTotal(
+                                            e.target.value === ""
+                                                ? null
+                                                : Number(e.target.value)
+                                        )
+                                    }
+                                    className="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                        )}
                     </div>
                     <div className="bg-green-50 border border-green-200 rounded-xl p-4">
                         <p className="text-sm text-green-700">
-                            {cantidad} × ${precioFinal.toFixed(2)}
+                            {producto.requiere_peso
+                                ? `${pesoTotal ?? 0} Kg x $${precioFinal.toFixed(2)}`
+                                : `${cantidadCompra} x $${precioFinal.toFixed(2)}`
+                            }
                         </p>
 
                         <p className="text-xl font-bold text-green-600">
-                            Importe: ${(precioFinal * cantidad).toFixed(2)}
+                            Importe: ${importe.toFixed(2)}
                         </p>
                     </div>
                 </div>
@@ -222,6 +258,10 @@ export default function ModalProducto({
                     </button>
                     <button
                         onClick={() => {
+                             if (producto.requiere_peso && (!pesoTotal || pesoTotal <= 0)) {
+                                toast.error("Debes capturar el peso total")
+                                return;
+                             }
                             setPrecio(precioFinal);
                             onConfirm(precioFinal);
                         }}

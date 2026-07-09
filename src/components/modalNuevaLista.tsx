@@ -1,0 +1,119 @@
+import toast from "react-hot-toast";
+import type { Sucursal } from "../types";
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+import { ClipboardPlus, X } from "lucide-react";
+
+type Props = {
+    abierto: boolean;
+    onClose: () => void;
+    onCreada: () => void;
+};
+
+export default function ModalNuevaLista({abierto, onClose, onCreada} : Props) {
+    const [sucursales, setSucursales] = useState<Sucursal[]>([]);
+    const [sucursalSeleccionada, setSucursalSeleccionada] = useState<number>();
+    
+    useEffect(() => {
+        if(!abierto) return;
+        const cargarSucursales = async () => {
+            const { data } = await supabase
+                .from("sucursales")
+                .select("id, nombre")
+                .order("nombre");
+            setSucursales(data ?? []);
+        };
+        void cargarSucursales();
+    }, [abierto]);
+
+    const crearLista = async () => {
+        if (!sucursalSeleccionada) {
+            toast.error("Selecciona una sucusrsal");
+            return;
+        }
+        const hoy = new Date().toLocaleDateString("en-CA");
+
+        const { error } = await supabase
+            .from("listas")
+            .insert({
+                sucursal_id: sucursalSeleccionada,
+                fecha: hoy,
+                estado: "pendiente",
+                creada_automaticamente: false,
+            })
+            .select()
+            .single();
+        if (error) {
+            toast.error("No fue posible crear la lista");
+            return;
+        }
+        toast.success("Lista creada");
+        onCreada();
+        onClose();
+    };
+
+    if (!abierto) return null;
+
+    return (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center"
+            onClick={(e) => {
+                if (e.target === e.currentTarget) {
+                    onClose();
+                }
+            }}
+        >
+            <div className="bg-white rounded-3xl p-6 w-full max-w-md">
+                <div className="flex justify-between pb-5">
+                    <div className="flex items-center gap-4">
+                        <div className="bg-blue-800 text-white p-2 rounded-xl flex items-center justify-center">
+                            <ClipboardPlus size={30}/>
+                        </div>
+                        <h2 className="text-xl font-bold">
+                            Nueva Lista
+                        </h2>
+                    </div>
+                    <button 
+                        onClick={onClose}
+                        className="hover:bg-gray-200 hover:text-gray-800 cursor-pointer rounded-xl p-2 flex items-center justify-center"
+                    >
+                        <X
+                        size={30}/>
+                    </button>
+                </div>
+                <p className="text-sm text-gray-500 mb-5">
+                    Selecciona la sucursal para generar una nueva lista de surtido.
+                </p>
+                <select
+                    value={sucursalSeleccionada}
+                    onChange={(e) => 
+                        setSucursalSeleccionada(Number(e.target.value))
+                    }
+                    className="w-full border border-gray-300 bg-gray-50 rounded-2xl px-4 py-3 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                >
+                    <option value="">
+                        Selecciona una sucursal
+                    </option>
+                    {sucursales.map((s) => (
+                        <option key={s.id} value={s.id}>
+                            {s.nombre}
+                        </option>
+                    ))}
+                </select>
+                <div className="flex justify-end gap-3 mt-6">
+                    <button 
+                        onClick={onClose}
+                        className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 transition font-medium cursor-pointer"
+                    >
+                        Cancelar
+                    </button>
+                    <button 
+                        onClick={crearLista}
+                        className="px-5 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-95 transition font-semibold shadow-md cursor-pointer"
+                    >
+                        Crear lista
+                    </button>
+                </div>
+            </div>
+        </div>
+    )
+}

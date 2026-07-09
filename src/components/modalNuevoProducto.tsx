@@ -11,13 +11,16 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
 
   const [codigo_barras, setCodigo] = useState("");
   const [nombre, setNombre] = useState("");
-  const [piezas, setPiezas] = useState("");
   const [impuesto, setImpuesto] = useState<string | null>("IVA");
   const [precioVenta, setPrecioVenta] = useState("");
   const [precioMayoreo, setPrecioMayoreo] = useState("");
   const [stockMinimo, setStockMinimo] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState(""); 
+  const [unidadStock, setUnidadStock] = useState("piezas");
+  const [unidadCompra, setUnidadCompra] = useState("pieza");
+  const [factorCompra, setFactorCompra] = useState(1);
+  const [requierePeso, setRequierePeso] = useState(false);
   const codigoRef = useRef<HTMLInputElement>(null);
   const nombreRef = useRef<HTMLInputElement>(null);
   const piezasRef = useRef<HTMLInputElement>(null);
@@ -43,10 +46,12 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
     if(
         !codigo_barras ||
         !nombre ||
-        !piezas ||
         !precioVenta ||
         !precioMayoreo ||
-        !stockMinimo
+        !stockMinimo ||
+        !unidadCompra ||
+        !unidadStock ||
+        !factorCompra
     ) {
         setErrorMsg("Debes llenar todos los campos");
         return false;
@@ -86,12 +91,15 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
       .insert({
         codigo_barras,
         nombre,
-        piezas: Number(piezas),
         usa_impuesto: impuesto !== null,
         impuesto,
         precio_venta: Number(precioVenta),
         precio_mayoreo: Number(precioMayoreo),
-        stock_minimo: Number(stockMinimo)
+        stock_minimo: Number(stockMinimo),
+        unidad_stock: unidadStock,
+        unidad_compra: unidadCompra,
+        factor_compra: factorCompra,
+        requiere_peso: requierePeso
       });
 
     if (!error) {
@@ -104,10 +112,13 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
         
         setCodigo("");
         setNombre("");
-        setPiezas("");
         setPrecioVenta("");
         setPrecioMayoreo("");
         setStockMinimo("");
+        setUnidadCompra("");
+        setUnidadStock("");
+        setFactorCompra(1);
+        setRequierePeso(false);
         codigoRef.current?.focus();
     } else {
       console.error(error);
@@ -193,20 +204,59 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
 
           {/* GRID */}
           <div className="grid grid-cols-2 gap-4">
-
             <div>
-              <label className="text-sm text-gray-600">Piezas por caja</label>
-              <input
-                type="number"
-                ref={piezasRef}
-                className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                value={piezas}
-                placeholder="Piezas"
-                onChange={(e) => setPiezas(String(Math.max(0, Number(e.target.value))))}
-                onKeyDown={(e) => handleEnter(e, impuestoRef)}
+              <label className="text-gray-600 text-sm">
+                Unidad Stock
+              </label>
+              <select
+                value={unidadStock}
+                onChange={(e) => setUnidadStock(e.target.value)}
+                className="w-full border rounded-lg p-2 mt-1"
+              >
+                <option value="pieza">Pieza</option>
+                <option value="rollo">Rollo</option>
+                <option value="kg">kg</option>
+              </select>
+            </div>
+            {unidadStock === "rollo" && (
+              <div className="col-span-2">
+                <label className="flex items-center gap-2 text-sm">
+                  <input 
+                    type="checkbox"
+                    checked={requierePeso}
+                    onChange={(e) => setRequierePeso(e.target.checked)}
+                  />
+                  Este producto requiere capturar peso total al comprar
+                </label>
+              </div>
+            )}
+            <div>
+              <label className="text-gray-600 text-sm">
+                Unidad de Compra
+              </label>
+              <select
+                value={unidadCompra}
+                onChange={(e) => setUnidadCompra(e.target.value)}
+                className="w-full border rounded-lg p-2 mt-1"
+              >
+                <option value="pieza">Pieza</option>
+                <option value="caja">Caja</option>
+                <option value="bulto">Bulto</option>
+                <option value="kg">Kg</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-gray-600 text-sm">
+                Factor de compra
+              </label>
+              <input 
+                type="number" 
+                step="0.01"
+                value={factorCompra}
+                onChange={(e) => setFactorCompra(Number(e.target.value))}
+                className="w-full border rounded-lg p-2 mt-1"
               />
             </div>
-
             <div>
               <label className="text-sm text-gray-600 block mb-1">Impuesto</label>
               <div>

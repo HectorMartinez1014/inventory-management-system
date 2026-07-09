@@ -5,6 +5,7 @@ export type ItemCompra = {
     producto: Producto;
     codigo_barras: string;
     nombre: string;
-    cantidad: number;
+    cantidad_compra: number;
     precio?: number;
+    peso_total?: number | null;
 }

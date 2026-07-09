@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { Lista } from "../types";
 import { useNavigate } from "react-router-dom";
+import ModalNuevaLista from "../components/modalNuevaLista";
 
 export default function Listas() {
     const [listas, setListas] = useState<Lista[]>([])
@@ -35,6 +36,7 @@ export default function Listas() {
     const listasSurtidas = listas.filter((l) => l.estado === "surtida").length; 
     const listasSurtiendo = listas.filter((l) => l.estado === "surtiendo").length;
     const [filtro, setFiltro] = useState<"todas" | "pendiente" | "surtida" | "surtiendo">("todas");
+    const [modalNuevaLista, setModalNuevaLista] = useState(false);
 
     const iniciarSurtido = async (listaId: number) => {
         const { error } = await supabase
@@ -102,7 +104,9 @@ export default function Listas() {
                             className="px-5 py-3 rounded-2xl bg-white border border-gray-300 hover:bg-gray-50 transition font-medium cursor-pointer">
                             Actualizar
                         </button>
-                        <button className="px-5 py-3 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer">
+                        <button 
+                            onClick={() => setModalNuevaLista(true)}
+                            className="px-5 py-3 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer">
                             Nueva Lista
                         </button>
                     </div>
@@ -251,6 +255,7 @@ export default function Listas() {
                                                 onClick={() => {
                                                     if (lista.estado === "pendiente") {
                                                         void iniciarSurtido(lista.id);
+                                                        navigate(`/surtido/${lista.id}`);
                                                     } else {
                                                         navigate(`/surtido/${lista.id}`);
                                                     }
@@ -281,6 +286,13 @@ export default function Listas() {
                     </div>
                 </div>
             </div>
+            <ModalNuevaLista
+                abierto={modalNuevaLista}
+                onClose={() => setModalNuevaLista(false)}
+                onCreada={() => {
+                    void obtenerListas();
+                }}
+            />
         </div>
     )
 }

@@ -10,6 +10,7 @@ import Login from "./pages/login";
 import Administracion from "./pages/Administracion"
 import { Toaster } from "react-hot-toast";
 import DetalleLista from "./pages/DetalleLista"
+import Surtido from "./pages/Surtido";
 
 function App() {
     return (
@@ -35,6 +36,7 @@ function App() {
                     <Route path="/compras" element={<Compras />} />
                     <Route path="/listas" element={<Listas />} />
                     <Route path="/listas/:id" element={<DetalleLista />} />
+                    <Route path="/surtido/:id" element={<Surtido />} />
                     <Route path="/proveedores" element={<Proveedores />} />
                     <Route path="/inventario" element={<Inventario />} />
                     <Route path="/productos" element={<Productos />} />

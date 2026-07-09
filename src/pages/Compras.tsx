@@ -17,6 +17,7 @@ export default function Compras() {
     const [productoSeleccionado, setProductoSeleccionado] = useState<Producto | null>(null);
     const [precioModal, setPrecioModal] = useState(0);
     const [cantidadModal, setCantidadModal] = useState(1);
+    const [pesoTotalModal, setPesoTotalModal] = useState<number | null>(null);
     const [otrosPrecios, setOtrosPrecios] = useState<PreciosProveedor[]>([]);
     const cargandoRef = useRef(false);
     const [guardandoCompra, setGuardandoCompra] = useState(false);
@@ -34,6 +35,7 @@ export default function Compras() {
         setModoEdicion(false);
         setProductoSeleccionado(producto);
         setCantidadModal(1);
+        setPesoTotalModal(null);
         console.log(producto)
         const { data, error } = await supabase
             .from("precios_producto")
@@ -156,7 +158,8 @@ export default function Compras() {
                 productoSeleccionado.id,
                 modoEdicion
                     ? cantidadModal
-                    : existe.cantidad + cantidadModal
+                    : existe.cantidad_compra + cantidadModal,
+                pesoTotalModal
             );
             actualizarItemPrecio(productoSeleccionado.id, nuevoPrecio)
         } else {
@@ -167,7 +170,8 @@ export default function Compras() {
                     producto: productoSeleccionado,
                     nombre: productoSeleccionado.nombre,
                     codigo_barras: String(productoSeleccionado.codigo_barras),
-                    cantidad: cantidadModal,
+                    cantidad_compra: cantidadModal,
+                    peso_total: pesoTotalModal,
                     precio: nuevoPrecio
                 }
             ]);
@@ -175,11 +179,11 @@ export default function Compras() {
         cerrarModal();
     }
 
-    const actualizarItemCantidad = (id: number, cantidad: number) => {
+    const actualizarItemCantidad = (id: number, cantidad: number, pesoTotal: number | null) => {
         setItems(prev => 
             prev.map(item =>
                 item.producto_id === id
-                    ? { ...item, cantidad }
+                    ? { ...item, cantidad_compra: cantidad, peso_total: pesoTotal }
                     : item
             )
         );
@@ -189,9 +193,12 @@ export default function Compras() {
         setItems(items.filter((_, i) => i !== index));
     }
 
-    const total = items.reduce(
-        (acc, item) => acc + item.cantidad * (item.precio ?? 0),
-        0
+    const total = items.reduce((acc, item) => {
+            const subtotal = item.producto.requiere_peso
+                ? (item.peso_total ?? 0) * (item.precio ?? 0)
+                : item.cantidad_compra * (item.precio ?? 0);
+            return acc + subtotal;
+        }, 0
     );
 
     const cerrarModal = () => {
@@ -248,7 +255,8 @@ export default function Compras() {
             setGuardandoCompra(true);
             const detalles = items.map(item => ({
                 producto_id: item.producto_id,
-                cantidad: item.cantidad,
+                cantidad: item.cantidad_compra,
+                peso_total: item.peso_total,
                 precio: item.precio ?? 0
             }));
 
@@ -472,13 +480,25 @@ export default function Compras() {
                                         </span>
 
                                         <span className="text-center font-medium text-slate-700">
-                                            {item.cantidad}
+                                            {item.cantidad_compra} {item.producto.unidad_compra}
+                                            {item.peso_total && (
+                                                <div className="text-xs text-gray-500">
+                                                    {item.peso_total.toFixed(2)} kg
+                                                </div>
+                                            )}
                                         </span>
+                                        
                                         <span className="text-center font-medium text-slate-700">
-                                            ${item.precio?.toFixed(2)}
+                                            ${item.precio?.toFixed(2)} 
                                         </span>
                                         <span className="text-center font-bold text-green-700">
-                                            ${(item.cantidad * (item.precio ?? 0)).toFixed(2)}
+                                            ${
+                                            (
+                                                item.producto.requiere_peso
+                                                    ? (item.peso_total ?? 0) * (item.precio ?? 0)
+                                                    : item.cantidad_compra * (item.precio ?? 0)
+                                            ).toFixed(2)
+                                            }
                                         </span>
                                         <div className="flex items-center justify-center gap-2">
                                             <button
@@ -489,7 +509,7 @@ export default function Compras() {
                                                     setModoEdicion(true);
                                                     setProductoSeleccionado(producto);
                                                     setPrecioModal(item.precio ?? 0);
-                                                    setCantidadModal(item.cantidad ?? 1);
+                                                    setCantidadModal(item.cantidad_compra ?? 1);
                                                     setModalOpen(true);
                                                 }}
                                                 className="bg-blue-100 w-8 h-8 flex items-center justify-center rounded-lg text-blue-600 hover:bg-blue-200 transition cursor-pointer"
@@ -534,10 +554,12 @@ export default function Compras() {
                 producto={productoSeleccionado}
                 proveedorId={proveedorId}
                 precio={precioModal}
-                cantidad={cantidadModal}
+                cantidadCompra={cantidadModal}
+                pesoTotal={pesoTotalModal}
                 otrosPrecios={otrosPrecios}
                 setPrecio={setPrecioModal}
                 setCantidad={setCantidadModal}
+                setPesoTotal={setPesoTotalModal}
                 onClose={cerrarModal}
                 onConfirm={confirmarAgregar}
             />

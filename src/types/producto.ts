@@ -9,4 +9,14 @@ export type Producto = {
     precio: number;
     usa_impuesto: boolean;
     cantidad?: number;
+    unidad_stock: "pieza" | "rollo" | "kg";
+    unidad_compra:
+        | "pieza"
+        | "caja"
+        | "bulto"
+        | "kg"
+        | null;
+
+    factor_compra: number;
+    requiere_peso: boolean;
 };

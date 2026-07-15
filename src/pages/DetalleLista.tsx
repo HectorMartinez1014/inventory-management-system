@@ -6,6 +6,8 @@ import ModalAgregarProductoLista from "../components/modalAgregarProductoLista";
 import ModalEditarCantidad from "../components/modalEditarCantidad";
 import ModalConfirmarEliminar from "../components/modalConfirmarEliminar";
 
+type ItemLista = ListaDetalle["detalle_lista"][number]
+
 export default function DetalleLista() {
     const navigate = useNavigate();
     const { id } = useParams();
@@ -19,7 +21,7 @@ export default function DetalleLista() {
     const [detalleEditar, setDetalleEditar] = useState<number | null>(null);
     const [nuevaCantidad, setNuevaCantidad] = useState(1);
     const [nombre, setNombre] = useState("");
-    
+
     const cargarLista = useCallback(async () => {
         setLoading(true);
 
@@ -37,7 +39,9 @@ export default function DetalleLista() {
                     producto:producto_id(
                         id,
                         nombre,
-                        codigo_barras
+                        codigo_barras,
+                        requiere_peso,
+                        unidad_stock
                     )
                 )    
             `)
@@ -80,6 +84,18 @@ export default function DetalleLista() {
     }
 
     const pendiente = lista.estado === "pendiente";
+
+    const unidades: Record<ItemLista["producto"]["unidad_stock"], string> = {
+        pieza: "pieza(s)",
+        caja: "caja(s)",
+        bulto: "bulto(s)",
+        rollo: "rollo(s)",
+        kg: "kg",
+    };
+
+    function obtenerTextoCantidad(item: ItemLista) {
+        return `${item.cantidad} ${unidades[item.producto.unidad_stock]}`;
+    }
 
     return (
         <div className="min-h-screen bg-gray-100 p-4 md:p-6">
@@ -177,22 +193,24 @@ export default function DetalleLista() {
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                                 
                                 {productosFiltrados.map((item) => (
+                                    
                                     <div 
                                         key={item.id}
                                         className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 hover:shadow-md transition overflow-hidden"
                                     >
                                         <div className="p-5">
                                             <div className="flex justify-between items-start gap-3">
-                                                <div>
-                                                    <h3 className="font-bold text-lg text-gray-800">
+                                                <div className="flex-1 min-w-0">
+                                                    <h3 className="font-bold text-lg text-gray-800 break-all">
                                                         {item.producto?.nombre}
                                                     </h3>
-                                                    <p className="text-sm text-gray-500">
+                                                    <p className="text-sm text-gray-500 truncate">
                                                         Código: {item.producto?.codigo_barras}
                                                     </p>
                                                 </div>
-                                                <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">
-                                                    x{item.cantidad}
+                                                <span className="shrink-0 bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">
+                                                   
+                                                    {obtenerTextoCantidad(item)}
                                                 </span>
                                             </div>
                                         </div>
@@ -201,8 +219,8 @@ export default function DetalleLista() {
                                                 <p className="text-xs uppercase text-blue-500">
                                                     Cantidad
                                                 </p>
-                                                <p className="text-5xl font-extrabold text-blue-700">
-                                                    {item.cantidad}
+                                                <p className="text-4xl font-extrabold leading-tight text-blue-700">
+                                                    {obtenerTextoCantidad(item)}
                                                 </p>
                                             </div>
                                         </div>

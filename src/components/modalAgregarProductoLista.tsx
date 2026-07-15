@@ -153,8 +153,8 @@ export default function ModalAgregarProductoLista({open, listaId, onClose, onAdd
                                 </label>
                                 <input 
                                     ref={cantidadRef}
-                                    type="number" 
-                                    min={1}
+                                    type="any" 
+                                    min={0.01}
                                     value={cantidad}
                                     onChange={(e) =>
                                         setCantidad(

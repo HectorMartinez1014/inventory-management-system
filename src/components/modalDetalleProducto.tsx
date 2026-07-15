@@ -215,6 +215,8 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                                         <option value="pieza">Pieza</option>
                                         <option value="rollo">Rollo</option>
                                         <option value="kg">Kg</option>
+                                        <option value="caja">Caja</option>
+                                        <option value="bulto">Bulto</option>
                                     </select>
 
                                 ) : (

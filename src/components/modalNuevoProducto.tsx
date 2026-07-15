@@ -216,6 +216,8 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
                 <option value="pieza">Pieza</option>
                 <option value="rollo">Rollo</option>
                 <option value="kg">kg</option>
+                <option value="caja">Caja</option>
+                <option value="bulto">Bulto</option>
               </select>
             </div>
             {unidadStock === "rollo" && (

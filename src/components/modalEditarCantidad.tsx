@@ -67,7 +67,7 @@ export default function ModalEditarCantidad({open, cantidadActual, onClose, onSa
                     />
                     <button
                         onClick={guardar}
-                        disabled={loading}
+                        disabled={loading || cantidad <= 0}
                         className="w-full bg-blue-600 text-white py-3 rounded-2xl hover:bg-blue-700 cursor-pointer"
                     >
                         Guardar

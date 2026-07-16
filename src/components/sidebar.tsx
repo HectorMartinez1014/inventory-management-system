@@ -3,8 +3,12 @@ import { supabase } from "../lib/supabase";
 import { useNavigate, NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
 
+type Props = {
+    open: boolean;
+    onClose: () => void;
+}
 
-export default function Sidebar() {
+export default function Sidebar({open, onClose}: Props) {
     const navigate = useNavigate();
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const handleLogout = async () => {
@@ -21,11 +25,29 @@ export default function Sidebar() {
     }, []);
 
     return (
-        <div className="fixed left-0 top-0 w-64 h-screen bg-gray-900 text-white p-4 flex flex-col justify-between">
+        <>
+            {open && (
+                <div
+                    onClick={onClose}
+                    className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+                />
+            )}
+            <div
+                className={`
+                    fixed left-0 top-0 w-64 h-screen bg-gray-900 text-white p-4 flex flex-col justify-between z-50 transform transition-transform duration-300
+                    ${
+                        open
+                            ? "translate-x-0"
+                            : "-translate-x-full"
+                    }
+                    lg:translate-x-0    
+                `}
+            >
             <div>
-                <h1 className="text-x1 font-bold mb-6">Bodega</h1>
+                <h1 className="text-xl font-bold mb-6">Bodega</h1>
                 <nav className="flex flex-col gap-2">
                     <NavLink to="/" 
+                    onClick={onClose}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -38,6 +60,7 @@ export default function Sidebar() {
                         Dashboard
                     </NavLink>
                     <NavLink to="/inventario" 
+                        onClick={onClose}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -50,6 +73,7 @@ export default function Sidebar() {
                         Inventario
                     </NavLink>
                     <NavLink to="/compras" 
+                        onClick={onClose}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -62,6 +86,7 @@ export default function Sidebar() {
                         Compras
                     </NavLink>
                     <NavLink to="/listas" 
+                        onClick={onClose}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -75,6 +100,7 @@ export default function Sidebar() {
                     </NavLink>
 
                     <NavLink to="/proveedores" 
+                        onClick={onClose}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -87,6 +113,7 @@ export default function Sidebar() {
                         Proveedores
                     </NavLink>
                     <NavLink to="/productos" 
+                        onClick={onClose}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -99,6 +126,7 @@ export default function Sidebar() {
                         Productos
                     </NavLink>
                     <NavLink to="/administracion"
+                        onClick={onClose}
                         className={({ isActive }) =>
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -124,5 +152,6 @@ export default function Sidebar() {
                 </button>
             </div>
         </div>
+        </>
     );
 }

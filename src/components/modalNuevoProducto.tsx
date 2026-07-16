@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { X } from "lucide-react";
+import toast from "react-hot-toast";
 
 type Props = {
   onClose: () => void;
@@ -16,11 +17,11 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
   const [precioMayoreo, setPrecioMayoreo] = useState("");
   const [stockMinimo, setStockMinimo] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
-  const [successMsg, setSuccessMsg] = useState(""); 
   const [unidadStock, setUnidadStock] = useState("piezas");
   const [unidadCompra, setUnidadCompra] = useState("pieza");
   const [factorCompra, setFactorCompra] = useState(1);
   const [requierePeso, setRequierePeso] = useState(false);
+  const [guardando, setGuardando] = useState(false);
   const codigoRef = useRef<HTMLInputElement>(null);
   const nombreRef = useRef<HTMLInputElement>(null);
   const piezasRef = useRef<HTMLInputElement>(null);
@@ -73,7 +74,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
 
   const crearProducto = async () => {
     if (!validarCampos()) return;
-
+    setGuardando(true);
     const { data: existente } = await supabase
     .from("productos")
     .select("id")
@@ -103,11 +104,10 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
       });
 
     if (!error) {
-        setSuccessMsg("Producto guardado con éxito");
+        toast.success("Producto guardado");
         setErrorMsg("");
         onProductoCreado();
             setTimeout(() => {
-            setSuccessMsg("");
         }, 2000);
         
         setCodigo("");
@@ -120,6 +120,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
         setFactorCompra(1);
         setRequierePeso(false);
         codigoRef.current?.focus();
+        setGuardando(false);
     } else {
       console.error(error);
     }
@@ -131,6 +132,14 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
         return () => clearTimeout(timer);
     }
     }, [errorMsg]);
+
+    useEffect(() => {
+      document.body.style.overflow = "hidden";
+
+      return () => {
+        document.body.style.overflow = "auto";
+      };
+    }, []);
 
   const handleEnter = (
     e: React.KeyboardEvent,
@@ -144,8 +153,8 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
 
   return (
     
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
 
         {/* HEADER */}
         
@@ -175,7 +184,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
         )}
         </div>
         {/* BODY */}
-        <div className="p-6 space-y-4">
+        <div className="p-6 space-y-4 overflow-y-auto">
 
           <div>
             <label className="text-sm text-gray-600">Código de barras</label>
@@ -203,8 +212,9 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
           </div>
 
           {/* GRID */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
+              <div>
               <label className="text-gray-600 text-sm">
                 Unidad Stock
               </label>
@@ -222,16 +232,18 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
             </div>
             {unidadStock === "rollo" && (
               <div className="col-span-2">
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-start gap-2 mt-3 text-sm text-gray-600">
                   <input 
                     type="checkbox"
                     checked={requierePeso}
                     onChange={(e) => setRequierePeso(e.target.checked)}
+                    className="mt-1"
                   />
                   Este producto requiere capturar peso total al comprar
                 </label>
               </div>
             )}
+            </div>
             <div>
               <label className="text-gray-600 text-sm">
                 Unidad de Compra
@@ -290,7 +302,8 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
 
             <div>
               <label className="text-sm text-gray-600">Precio Venta</label>
-              <input
+             <input
+                inputMode="decimal"
                 type="number"
                 ref={precioVentaRef}
                 className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
@@ -304,6 +317,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
             <div>
               <label className="text-sm text-gray-600">Precio Mayoreo</label>
               <input
+                inputMode="decimal"
                 type="number"
                 ref={precioMayoreoRef}
                 className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500"
@@ -331,32 +345,27 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
 
         </div>
 
-        {/* FOOTER */}
-        <div className="border-t px-6 py-4 flex justify-end gap-3">
+        <div className="border-t px-6 py-4 flex flex-col-reverse sm:flex-row justify-end gap-3">
 
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border hover:bg-gray-100 cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2 rounded-lg border hover:bg-gray-100 cursor-pointer"
           >
             Cancelar
           </button>
 
           <button
             ref={guardarRef}
+            disabled={guardando}
             onClick={crearProducto}
-            className="px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
           >
-            Guardar Producto
+            {guardando ? "Guardando..." : "Guardar Producto"}
           </button>
 
         </div>
 
       </div>
-      {successMsg && (
-        <div className="fixed top-5 right-5 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg animate-fade-in">
-            {successMsg}
-        </div>
-        )}
 
     </div>
     

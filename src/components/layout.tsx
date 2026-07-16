@@ -1,10 +1,23 @@
 import Sidebar from "./sidebar";
+import TopBar from "./topBar";
+import { useState } from "react";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
+
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+
     return (
         <div className="bg-gray-100 min-h-screen">
-            <Sidebar />
-            <main className="ml-64 p-6">
+            <Sidebar 
+                open={sidebarOpen}
+                onClose={() => setSidebarOpen(false)}
+            />
+            <div>
+                <TopBar 
+                    onOpen={() => setSidebarOpen(true)}
+                />
+            </div>
+            <main className="lg:ml-64 p-4 md:p-6">
                 {children}
             </main>
         </div>

@@ -148,11 +148,23 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
         validar();
     }, [codigoDebounce, producto.id]);
 
+    useEffect (() => {
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, []);
+
     if (!producto) return null;
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
             <div className="bg-white overflow-hidden rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+                {editando && (
+                <div className="bg-yellow-50 border-b border-yellow-300 p-3 text-sm text-yellow-800">
+                    Estás editando este producto.
+                </div>
+                )}
                 <div className="bg-linear-to-r from-blue-600 to-blue-500 px-6 py-4 text-white flex justify-between items-center">
                     <div>
                         <h2 className="text-xl font-bold">{producto.nombre}</h2>
@@ -295,46 +307,46 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                                     <div className="space-y-2">
                                         <label className="flex items-center gap-2 text-sm">
                                             <button
-    type="button"
-    onClick={() =>
-        setForm({
-            ...form,
-            usa_impuesto: !form.usa_impuesto,
-            impuesto: !form.usa_impuesto ? "IVA" : null
-        })
-    }
-    className={`
-        relative
-        inline-flex
-        h-6
-        w-11
-        items-center
-        rounded-full
-        transition
-        ${
-            form.usa_impuesto
-                ? "bg-blue-600"
-                : "bg-gray-300"
-        }
-    `}
->
-    <span
-        className={`
-            inline-block
-            h-4
-            w-4
-            transform
-            rounded-full
-            bg-white
-            transition
-            ${
-                form.usa_impuesto
-                    ? "translate-x-6"
-                    : "translate-x-1"
-            }
-        `}
-    />
-</button>
+                                                type="button"
+                                                onClick={() =>
+                                                    setForm({
+                                                        ...form,
+                                                        usa_impuesto: !form.usa_impuesto,
+                                                        impuesto: !form.usa_impuesto ? "IVA" : null
+                                                    })
+                                                }
+                                                className={`
+                                                    relative
+                                                    inline-flex
+                                                    h-6
+                                                    w-11
+                                                    items-center
+                                                    rounded-full
+                                                    transition
+                                                    ${
+                                                        form.usa_impuesto
+                                                            ? "bg-blue-600"
+                                                            : "bg-gray-300"
+                                                    }
+                                                `}
+                                            >
+                                                <span
+                                                    className={`
+                                                        inline-block
+                                                        h-4
+                                                        w-4
+                                                        transform
+                                                        rounded-full
+                                                        bg-white
+                                                        transition
+                                                        ${
+                                                            form.usa_impuesto
+                                                                ? "translate-x-6"
+                                                                : "translate-x-1"
+                                                        }
+                                                    `}
+                                                />
+                                            </button>
                                             Usa Impuesto
                                         </label>
                                         {form.usa_impuesto && (
@@ -385,7 +397,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                                         className="w-full border border-gray-300 rounded-lg px-3 h-11 focus:ring-2 focus:ring-green-500 outline-none"
                                     />
                                 ) : (
-                                    <p className="text-3xl font-bold">${producto.precio_venta}</p>
+                                    <p className="text-2xl md:text-3xl font-bold">${producto.precio_venta}</p>
                                 )}
                             </div>
 
@@ -401,7 +413,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                                         className="w-full border border-gray-300 rounded-lg px-3 h-11 focus:ring-2 focus:ring-blue-500 outline-none"
                                     />
                                 ) : (
-                                    <p className="text-3xl font-bold">${producto.precio_mayoreo}</p>
+                                    <p className="text-2xl md:text-3xl font-bold">${producto.precio_mayoreo}</p>
                                 )}
                             </div>
                         </div>
@@ -446,15 +458,17 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                             }}
                             className="bg-red-600 text-white cursor-pointer hover:bg-red-700 flex-1 border rounded-xl h-11"
                         >
-                            Cancelar
+                            Descartar cambios
                         </button>
                     )}
+                    {!editando && (
                     <button
                         onClick={onClose}
                         className=" cursor-pointer flex-1 border border-gray-300 rounded-lg h-11 hover:bg-gray-100 transition"
                     >
                         Cerrar
                     </button>
+                    )}
                     <button
                         disabled={loading}
                         onClick={() => {
@@ -466,7 +480,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                             }
                         }}
                         className="flex-1 bg-blue-600 text-white rounded-xl py-2 hover:bg-blue-700 transition cursor-pointer">
-                        {loading ? "Guardando..." : editando ? "Guardar" : "Editar"}
+                        {loading ? "Guardando..." : editando ? "Guardar cambios" : "Editar"}
                     </button>
                 </div>
             </div>

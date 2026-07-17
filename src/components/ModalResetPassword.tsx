@@ -1,5 +1,5 @@
-import { X, KeyRound, Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
+import { X, KeyRound, Eye, EyeOff, Dices } from "lucide-react";
+import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 import type { Usuario } from "../types";
@@ -59,14 +59,39 @@ export default function ModalResetPassword({ open, onClose, usuario }: Props) {
         }
     };
 
+    const generarPassword = () => {
+        const caracteres =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%";
+        let password = "";
+
+        for (let i = 0; i < 12; i++) {
+            password += caracteres.charAt(
+                Math.floor(Math.random() * caracteres.length)
+            );
+        }
+        setPassword(password);
+    }
+
+    useEffect(() => {
+        if (open) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        }
+    
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [open]);
+
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-            <div className="bg-white w-full max-w-lg rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+            <div className="bg-white w-full max-w-lg rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between p-6 border-b border-gray-100">
                     <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-4xl bg-yellow-100 text-yellow-700 flex items-center justify-center">
+                        <div className="shrink-0 w-14 h-14 rounded-2xl bg-yellow-100 text-yellow-700 flex items-center justify-center">
                             <KeyRound size={28}/>
                         </div>
                         <div>
@@ -96,17 +121,27 @@ export default function ModalResetPassword({ open, onClose, usuario }: Props) {
                                 onChange={(e) => setPassword(e.target.value)}
                                 className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-yellow-100 focus:border-amber-500 transition"
                             />
-                            <button
-                                type="button"
-                                onClick={() => setMostrarPassword(!mostrarPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover: hover:text-gray-700 cursor-pointer"
-                            >
-                                {mostrarPassword ? (
-                                    <EyeOff size={20} />
-                                ) : (
-                                    <Eye size={20} />
-                                )}
-                            </button>
+                            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={generarPassword}
+                                    className="text-gray-500 hover:text-blue-600 transition cursor-pointer"
+                                    title="Generar contraseña"
+                                >
+                                    <Dices size={20}/>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setMostrarPassword(!mostrarPassword)}
+                                    className="text-gray-500 hover: hover:text-gray-700 cursor-pointer"
+                                >
+                                    {mostrarPassword ? (
+                                        <EyeOff size={20} />
+                                    ) : (
+                                        <Eye size={20} />
+                                    )}
+                                </button>
+                            </div>
                         </div>
                         <div className="pt-5">
                             <label className="block text-sm font-medium text-gray-600 mb-2">Confirmar contraseña</label>
@@ -170,10 +205,14 @@ export default function ModalResetPassword({ open, onClose, usuario }: Props) {
                             }
                         `}
                     >
-                        {loading
-                            ? "Actualizando..."
-                            : "Actualizar contraseña"    
-                        }
+                        {loading ? (
+                            <span className="flex items-center gap-2 justify-center">
+                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"/>
+                                Actualizando...
+                            </span>
+                        ) : (
+                            "Actualizar contraseña"
+                        )}
                         
                     </button>
                 </div>

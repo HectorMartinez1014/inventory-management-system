@@ -1,5 +1,5 @@
 import { X, Mail } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 import type { Usuario } from "../types";
@@ -65,14 +65,26 @@ export default function ModalCambiarCorreo({ open, onClose, usuario, onActualiza
         }
     };
 
+    useEffect(() => {
+        if (open) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        }
+    
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [open]);
+
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-            <div className="bg-white w-full max-w-lg rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={cerrarModal}>
+            <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between p-6 border-b border-gray-100">
                     <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-4xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                        <div className="shrink-0  w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">
                             <Mail size={28}/>
                         </div>
                         <div>
@@ -93,14 +105,11 @@ export default function ModalCambiarCorreo({ open, onClose, usuario, onActualiza
                 </div>
                 <div className="p-6 space-y-5">
                     <label className="block text-sm font-medium text-gray-600 mb-2">Correo actual</label>
-                    <input 
-                            value={usuario?.email}
-                            disabled
-                            readOnly
-                            className="w-full rounded-2xl border border-gray-300 px-4 py-3 text-gray-600 bg-gray-200"
-                        />
+                    <div className="rounded-2xl bg-gray-100 border border-gray-200 px-4 py-3 text-gray-700">
+                        {usuario?.email} 
+                    </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-600 mb-2">Nueva correo</label>
+                        <label className="block text-sm font-medium text-gray-600 mb-2">Nuevo correo</label>
                         <div className="relative">
                             <input 
                                 type="email"
@@ -159,11 +168,12 @@ export default function ModalCambiarCorreo({ open, onClose, usuario, onActualiza
                     <button
                         onClick={resetearCorreo}
                         disabled={
-                                loading ||
+                            loading ||
                             !correo ||
                             !confirmarCorreo ||
-                            correo !== confirmarCorreo
-                            }
+                            correo !== confirmarCorreo ||
+                            !emailRegex.test(correo)
+                        }
                         className={`
                             px-6 py-3 rounded-2xl text-white font-semibold shadow-lg transition
                             ${
@@ -173,10 +183,14 @@ export default function ModalCambiarCorreo({ open, onClose, usuario, onActualiza
                             }
                         `}
                     >
-                        {loading
-                            ? "Actualizando..."
-                            : "Actualizar correo"    
-                        }
+                        {loading ? (
+                            <span className="flex items-center gap-2 justify-center">
+                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"/>
+                                Actualizando...
+                            </span>
+                        ) : (
+                            "Actualizar correo"
+                        )}
                         
                     </button>
                 </div>

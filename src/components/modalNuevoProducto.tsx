@@ -133,7 +133,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
     }
     }, [errorMsg]);
 
-    useEffect(() => {
+  useEffect(() => {
       document.body.style.overflow = "hidden";
 
       return () => {

@@ -99,14 +99,26 @@ export default function ModalEditarUsuario({open, onClose, onUsuarioActualizado,
         void cargarSucursales();
     }, [open])
 
+    useEffect(() => {
+        if (open) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        }
+
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [open]);
+
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-            <div className="bg-white w-full max-w-2xl rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+            <div className="bg-white w-full max-w-2xl rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between p-6 border-b border-gray-100">
                     <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                        <div className="shrink-0  w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">
                             <UserPen size={28}/>
                         </div>
                         <div>
@@ -209,9 +221,14 @@ export default function ModalEditarUsuario({open, onClose, onUsuarioActualizado,
                             }
                         `}
                     >
-                        {loading
-                            ? "Guardando..."
-                            : "Guardar cambios"}
+                        {loading ? (
+                            <span className="flex items-center gap-2 justify-center">
+                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"/>
+                                Guardando...
+                            </span>
+                        ) : (
+                            "Guardar cambios"
+                        )}
                     </button>
                 </div>
             </div>

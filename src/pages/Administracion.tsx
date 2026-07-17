@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { UserCog, Users, Store, ShieldCheck, Plus, Search, MoreVertical } from "lucide-react";
+import { UserCog, Users, Store, ShieldCheck, Plus, Search, MoreVertical, Pencil, Mail, KeyRound, UserCheck, UserX } from "lucide-react";
 import type { Usuario } from "../types";
 import { supabase } from "../lib/supabase";
 import ModalNuevoUsuario from "../components/modalNuevoUsuario"
@@ -112,6 +112,31 @@ export default function Administracion () {
         await obtenerUsuarios();
     }
 
+    const obtenerColorAvatar = (rol: string) => {
+        switch (rol) {
+            case "admin":
+                return "bg-red-100 text-red-700"
+            case "bodega":
+                return "bg-blue-100 text-blue-700"
+            case "tienda":
+                return "bg-yellow-100 text-yellow-700"
+            default:
+                return "bg-gray-100 text-gray-700"
+        }
+    };
+    const obtenerBordeRol = (rol: string) => {
+        switch (rol) {
+            case "admin":
+                return "border-l-red-500"
+            case "bodega":
+                return "border-l-blue-500"
+            case "tienda":
+                return "border-l-yellow-500"
+            default:
+                return "border-l-gray-500"
+        }
+    };
+
     useEffect(() => {
         const cargar = async () => {
             await obtenerUsuarios();
@@ -124,11 +149,11 @@ export default function Administracion () {
             <div className="max-w-7xl mx-auto space-y-6">
                 <div className="bg-white rounded-3xl border border-gray-200 shadow-sm p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                     <div className="flex items-center gap-5">
-                        <div className="w-18 h-18 rounded-3xl bg-blue-600 text-white flex items-center justify-center shadow-lg">
+                        <div className="w-18 h-18 rounded-3xl md:bg-blue-600 md:text-white flex items-center justify-center md:shadow-lg">
                             <UserCog size={34}/>
                         </div>
                         <div>
-                            <h1 className="text-4xl font-bold text-gray-800">
+                            <h1 className="text-2xl md:text-4xl font-bold text-gray-800">
                                 Administración
                             </h1>
                             <p className="text-gray-500 mt-2 text-lg">
@@ -138,7 +163,7 @@ export default function Administracion () {
                     </div>
                     <button 
                         onClick={() => setOpenModal(true)}
-                        className="px-6 py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg transition flex items-center gap-3 cursor-pointer"
+                        className="w-full lg:w-auto px-6 py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg transition flex items-center justify-center gap-3 cursor-pointer"
                     >
                         <Plus size={22}/>
                         Nuevo Usuario
@@ -235,10 +260,11 @@ export default function Administracion () {
                                 className="w-full pl-12 pr-4 py-3 rounded-2xl border border-gray-300 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
                             />
                         </div>
+                        <p className="text-sm text-gray-500">
+                            {usuariosFiltrados.length} Usuarios encontrados
+                        </p>
                     </div>
-                        <div className="overflow-x-auto">
-
-                            
+                        <div className="hidden md:block overflow-x-auto">
                             <table className="w-full">
                                 <thead className="sticky top-0 bg-gray-50 z-10">
                                     <tr className="text-left">
@@ -267,7 +293,7 @@ export default function Administracion () {
                                         >
                                             <td className="px-6 py-5">
                                                 <div className="flex items-center gap-4">
-                                                    <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg">
+                                                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg ${obtenerColorAvatar(usuario.rol)}`}>
                                                         {usuario.nombre.charAt(0)}
                                                     </div>
                                                     <div>
@@ -338,6 +364,79 @@ export default function Administracion () {
                                 </tbody>
                             </table>
                         </div>
+                        <div className="md:hidden p-1 space-y-4">
+                            {usuariosFiltrados.map((usuario) => (
+                                <div
+                                    key={usuario.id}
+                                    className={`bg-white border border-gray-200 border-l-4 rounded-2xl p-5 shadow-sm ${obtenerBordeRol(usuario.rol)}`}
+                                    
+                                >
+                                    <div className="flex items-center gap-4">
+                                        <div className={`shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center font-bold text-xl ${obtenerColorAvatar(usuario.rol)}`}>
+                                            {usuario.nombre.charAt(0)}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="font-semibold text-gray-800 leading-tight">
+                                                {usuario.nombre}
+                                            </p>
+                                            <p className="text-sm text-gray-500 truncate" title={usuario.email}>
+                                                {usuario.email}
+                                            </p>
+                                        </div>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                const rect = e.currentTarget.getBoundingClientRect();
+                                                setMenuPosicion({
+                                                    top:rect.bottom,
+                                                    left: rect.left -200,
+                                                });
+                                                setUsuarioSeleccionado(usuario);
+
+                                                setMenuAbierto(
+                                                    menuAbierto === usuario.id ? null : usuario.id
+                                                );
+                                            }}
+                                            className="shrink-0 w-10 h-10 rounded-xl hover:bg-gray-100 flex items-center justify-center"
+                                        >
+                                            <MoreVertical size={18} />
+                                        </button>
+                                    </div>
+                                    <div className="mt-5 grid grid-cols-2 gap-4">
+                                        <div>
+                                            <p className="text-xs text-gray-400 uppercase">
+                                                Rol
+                                            </p>
+                                            <span className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-bold ${obtenerColorRol(usuario.rol)}`}>
+                                                {usuario.rol}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-gray-400 uppercase">
+                                                Estado
+                                            </p>
+                                            <span
+                                                className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-bold ${
+                                                    usuario.activo
+                                                        ? "bg-green-100 text-green-700"
+                                                        : "bg-red-100 text-red-700"
+                                                }`}
+                                            >
+                                                {usuario.activo ? "Activo" : "Inactivo"}
+                                            </span>
+                                        </div>
+                                        <div className="col-span-2">
+                                            <p className="text-xs text-gray-400 uppercase">
+                                                Sucursal
+                                            </p>
+                                            <p className="mt-1 font-medium text-gray-700">
+                                                {usuario.sucursal.nombre || "Sin sucursal"}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 )}
             </div>
@@ -349,14 +448,14 @@ export default function Administracion () {
                     />
 
                     <div
-                        className="fixed w-56 bg-white border border-gray-200 rounded-2xl shadow-2xl z-50 overflow-hidden"
+                        className="fixed w-56 bg-white border border-gray-200 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
                         style={{
                             top: menuPosicion.top,
                             left: menuPosicion.left
                         }}
                     >
                         <button
-                            className={`w-full text-left px-4 py-3 transition text-sm font-medium cursor-pointer
+                            className={`flex justify-evenly w-full text-left px-4 py-3 transition text-sm font-medium cursor-pointer
                                 ${
                                     usuarioSeleccionado?.activo
                                         ? "text-red-600 hover:bg-red-50"
@@ -375,36 +474,44 @@ export default function Administracion () {
                             }}
                         >
                             {usuarioSeleccionado?.activo
-                                ? "Desactivar usuario"
-                                : "Activar usuario"}
+                                ? <UserX size={16}/>
+                                : <UserCheck size={16}/>
+                            }
+                            {usuarioSeleccionado?.activo
+                                ? "Descativar usuario"
+                                : "Activar usuario"
+                            }
                         </button>
 
                         <button
-                            className="w-full text-left px-4 py-3 hover:bg-gray-50 transition text-sm font-medium cursor-pointer text-gray-700"
+                            className="flex justify-evenly w-full text-left px-4 py-3 hover:bg-gray-50 transition text-sm font-medium cursor-pointer text-gray-700"
                             onClick={() => {
                                 setOpenEditar(true);
                                 setMenuAbierto(null);
                             }}
                         >
-                            Editar usuario
+                            <Pencil size={16}/> 
+                            <p>Editar usuario</p>
                         </button>
 
                         <button
-                            className="w-full text-left px-4 py-3 hover:bg-gray-50 transition text-sm font-medium cursor-pointer text-gray-700 border-t border-gray-100"
+                            className="flex justify-evenly w-full text-left px-4 py-3 hover:bg-gray-50 transition text-sm font-medium cursor-pointer text-gray-700 border-t border-gray-100"
                             onClick={() => {
                                 setOpenResetPassword(true);
                                 setMenuAbierto(null);
                             }}
-                        >
+                        >   
+                            <KeyRound size={16}/>
                             Resetear contraseña
                         </button>
                         <button
-                            className="w-full text-left px-4 py-3 hover:bg-gray-50 transition text-sm font-medium cursor-pointer text-gray-700 border-t border-gray-100"
+                            className="flex justify-evenly w-full text-left px-4 py-3 hover:bg-gray-50 transition text-sm font-medium cursor-pointer text-gray-700 border-t border-gray-100"
                             onClick={() => {
                                 setOpenCambiarCorreo(true);
                                 setMenuAbierto(null);
                             }}
                         >
+                            <Mail size={16}/>
                             Cambiar Correo
                         </button>
                     </div>

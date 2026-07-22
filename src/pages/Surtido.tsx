@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import type { ProductoSurtido } from "../types/productoSurtido";
 import type { Sucursal } from "../types";
 import toast from "react-hot-toast";
-import { X, ListCheck, Plus, Minus, ArrowLeft, Check, SquareSlash, CircleX } from "lucide-react";
+import { X, ListCheck, Plus, Minus, ArrowLeft, Check, SquareSlash, CircleX, TriangleAlert, Search, ListChecks } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 export default function Surtido() {
@@ -17,6 +17,9 @@ export default function Surtido() {
     const [sucursal, setSucursal] = useState<Sucursal | null>(null);
     const navigate = useNavigate();
     const inputBusqueda = useRef<HTMLInputElement>(null);
+    const productosRef = useRef<ProductoSurtido[]>([]);
+    const timeoutRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+    const footerRef = useRef<HTMLDivElement>(null);
 
     const completos = productos.filter(
         p => p.cantidad_surtida >= p.solicitado
@@ -77,19 +80,32 @@ export default function Surtido() {
     const confirmarLista = async () => {
         try {
             setConfirmando(true);
-            await guardar(false);
+            await esperarDebounce();
+
+            const { data: userData } = await supabase.auth.getUser();
+
+            if (!userData.user) {
+                throw new Error("Usuario no autenticado");
+            }
+
             const { error } = await supabase.rpc(
                 "confirmar_lista",
                 {
                     p_lista_id: Number(id),
+                    p_usuario_id: userData.user.id
                 }
             );
             if (error) throw error;
             toast.success("Lista surtida correctamente");
             navigate("/listas");
+
         } catch (error) {
             console.error(error);
-            toast.error("No fue posible finalizar")
+            if (error instanceof Error) {
+                toast.error(error.message);
+            } else {
+                toast.error("No fue posible finalizar")
+            }
         } finally {
             setConfirmando(false);
         }
@@ -109,6 +125,106 @@ export default function Surtido() {
         inputBusqueda.current?.focus();
     }, []);
 
+    useEffect(() => {
+        productosRef.current = productos;
+    }, [productos])
+
+    useEffect(() => {
+        if (modalFinalizar) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        }
+
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [modalFinalizar]);
+
+    useEffect(() => {
+        const handleEscape = (e: KeyboardEvent) => {
+            if (
+                e.key === "Escape" &&
+                modalFinalizar &&
+                !confirmando
+            ) {
+                setModalFinalizar(false);
+            }
+        };
+
+        window.addEventListener("keydown", handleEscape);
+
+        return () =>
+            window.removeEventListener("keydown", handleEscape);
+    }, [modalFinalizar, confirmando]);
+
+    useEffect(() => {
+        if (!id) return;
+        const chanel = supabase
+            .channel(`lista-${id}`)
+            .on(
+                "postgres_changes",
+                {
+                    event: "UPDATE",
+                    schema: "public",
+                    table: "detalle_lista",
+                    filter: `lista_id=eq.${id}`,
+                },
+                (payload) => {
+                    const detalle = payload.new as {
+                        id: number;
+                        cantidad_surtida: number;
+                    };
+
+                    if (
+                        productosRef.current.some(
+                            p => 
+                                p.id === detalle.id &&
+                                p.cantidad_surtida === detalle.cantidad_surtida 
+                        )
+                    ) {
+                        return;
+                    }
+                    setProductos((prev) =>
+                        prev.map((p) =>
+                            p.id === detalle.id
+                                ? {
+                                    ...p,
+                                    cantidad_surtida: detalle.cantidad_surtida,
+                                }
+                            : p
+                        )
+                    );
+                }
+            )
+
+            .on(
+                "postgres_changes",
+                {
+                    event: "UPDATE",
+                    schema: "public",
+                    table: "listas",
+                    filter: `id=eq.${id}`
+                },
+                (payload) => {
+                    const lista = payload.new as {
+                        estado: string;
+                    };
+
+                    if (lista.estado === "surtida") {
+                        toast.success("La lista fue finalizada por otro usuario.");
+                        navigate("/listas")
+                    };
+                    
+                }
+            )
+
+            .subscribe();
+        return () => {
+            void supabase.removeChannel(chanel);
+        };
+    }, [id]);    
+
     const autoSurtir = () => {
         setProductos((prev) => 
             prev.map((p) => ({
@@ -120,122 +236,140 @@ export default function Surtido() {
             }))
         );
     };
-    const actualizarCantidad = (
-        detalleId: number,
-        cantidad: number
-    ) => {
-        setProductos((prev) =>
-            prev.map((p) =>
-                p.id === detalleId
+
+    const guardarCantidad = async (detalleId: number, cantidad: number) => {
+        console.log("actualizacion")
+        const { error } = await supabase
+            .from("detalle_lista")
+            .update({
+                cantidad_surtida: cantidad
+            })
+            .eq("id", detalleId);
+        if (error) {
+            console.error(error);
+            toast.error("No se pudo guardar el cambio");
+        }
+    }
+
+    const actualizarCantidad = async (detalleId: number, cantidad: number) => {
+        setProductos(prev =>
+            prev.map(producto => 
+                producto.id === detalleId
                     ? {
-                        ...p,
-                        cantidad_surtida: cantidad,
+                        ...producto,
+                        cantidad_surtida: cantidad
                     }
-                    : p
+                    : producto
             )
         );
-    };
-    const guardar = async (mostrarToast = true) => {
-        try {
-            for (const producto of productos) {
-                const { error } = await supabase
-                    .from("detalle_lista")
-                    .update({
-                        cantidad_surtida:
-                            producto.cantidad_surtida,
-                    })
-                    .eq("id", producto.id);
-                if (error) throw error;
-            }
-            if (mostrarToast) {
-                toast.success("Cambios guardados")
-            }
-        } catch(error) {
-            console.error(error);
-            toast.error("Error al guardar");
+        const timeoutAnterior =
+            timeoutRef.current.get(detalleId);
+
+        if (timeoutAnterior) {
+            clearTimeout(timeoutAnterior);
         }
-    };
 
+        const nuevoTimeOut = setTimeout(() => {
+            void guardarCantidad(
+                detalleId,
+                cantidad
+            );
+            timeoutRef.current.delete(detalleId);
+        }, 500);
 
+        timeoutRef.current.set(
+            detalleId,
+            nuevoTimeOut
+        );
+    }
+
+    const esperarDebounce = async () => {
+        const timers = [...timeoutRef.current.values()];
+        if (timers.length === 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 600));
+    }
+
+    const hayPendientes = productos.some(
+        p => p.cantidad_surtida === 0
+    );
 
     return (
-        <div className="min-h-screen bg-gray-100 p-6">
+        <div className="min-h-screen bg-slate-50 p-3 sm:p-4 md:p-6">
             <div className="max-w-7xl mx-auto space-y-6">
-                <div className="bg-white rounded-3xl p-6 shadow-sm border">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
+                <div className="bg-white rounded-3xl p-5 shadow-sm border">
+                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                        <div className="flex items-center gap-3">
                             <button
                                 onClick={() => navigate("/listas")}
                                 className="w-12 h-12 flex items-center justify-center rounded-2xl border border-gray-200 hover:bg-gray-100 cursor-pointer"
                             >
                                 <ArrowLeft size={22} />
                             </button>
-                            <div className="w-14 h-14 bg-blue-100 text-blue-700 rounded-2xl flex justify-center items-center">
+                            <div className="shrink-0 w-12 h-12 bg-blue-100 text-blue-700 rounded-2xl flex justify-center items-center">
                                 <ListCheck size={38}/>
                             </div>
                             <div>
                                 <span className="inline-flex items-center rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-sm font-medium">
                                     {sucursal?.nombre}
                                 </span>
-                                <h1 className="text-3xl font-bold mt-2">
+                                <h1 className="text-xl sm:text-2xl md:text-3xl font-bold mt-1">
                                     Surtido de Productos
                                 </h1>
                             </div>
                         </div>
-                        <button className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-2xl font-semibold cursor-pointer"  onClick={autoSurtir}>
+                        <button className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-2xl font-semibold cursor-pointer"  disabled={confirmando} onClick={autoSurtir}>
                             Auto Surtir
                         </button>
                     </div>
                 </div>
-                <div className="grid grid-cols-4 gap-4">
-                    <div className="bg-white rounded-2xl p-4">
-                        <p className="text-gray-500 text-sm">
-                            Productos
-                        </p>
-                        <p className="text-3xl font-bold">
-                            {productos.length}
-                        </p>
+                <div className="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm">
+                    <div className="flex items-center justify-between mb-3">
+                        <div>
+                            <p className="text-sm text-slate-500">
+                                Resumen
+                            </p>
+                            <p className="text-2xl font-bold text-slate-800">
+                                {productos.length} Productos
+                            </p>
+                        </div>
                     </div>
-                    <div className="bg-green-50 rounded-2xl p-4">
-                        <p className="text-green-600 text-sm">
-                            Completos
-                        </p>
-                        <p className="text-3xl font-bold text-green-700">
-                            {completos}
-                        </p>
-                    </div>
-                    <div className="bg-yellow-50 rounded-2xl p-4">
-                        <p className="text-yellow-600 text-sm">
-                            Parciales
-                        </p>
-                        <p className="text-3xl font-bold text-yellow-700">
-                            {parciales}
-                        </p>
-                    </div>
-                    <div className="bg-red-50 rounded-2xl p-4">
-                        <p className="text-red-600 text-sm">
-                            Sin surtir
-                        </p>
-                        <p className="text-3xl font-bold text-red-700">
-                            {pendientes}
-                        </p>
+                    <div className="grid grid-cols-3 gap-3">
+                        <div className="rounded-2xl bg-green-50 p-3 text-center">
+                            <Check className="mx-auto md:text-3xl mb-1 text-green-600" size={20}/>
+                            <p className="text-xl md:text-3xl font-bold text-green-700">{completos}</p>
+                            <p className="text-xs md:text-xl text-green-700">Completo</p>
+                        </div>
+                        <div className="rounded-2xl bg-yellow-50 p-3 text-center">
+                            <SquareSlash className="mx-auto md:text-3xl mb-1 text-yellow-600" size={20}/>
+                            <p className="text-xl md:text-3xl font-bold text-yellow-700">{parciales}</p>
+                            <p className="text-xs md:text-xl text-yellow-700">Parciales</p>
+                        </div>
+                        <div className="rounded-2xl bg-red-50 p-3 text-center">
+                            <CircleX className="mx-auto md:text-3xl mb-1 text-red-600" size={20}/>
+                            <p className="text-xl md:text-3xl font-bold text-red-700">{pendientes}</p>
+                            <p className="text-xs md:text-xl text-red-700">Pendientes</p>
+                        </div>
                     </div>
                 </div>
                 <div className="sticky top-0 z-20 bg-gray-100 py-2">
-                    <input
-                        ref={inputBusqueda}
-                        placeholder="Buscar producto..."
-                        value={busqueda}
-                        onChange={(e) => setBusqueda(e.target.value)}
-                        className="w-full border rounded-2xl px-4 py-3 bg-white"
-                    />
+                    <div className="relative">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2"/>
+                        <input
+                            disabled={confirmando}
+                            ref={inputBusqueda}
+                            placeholder="Buscar producto..."
+                            value={busqueda}
+                            onChange={(e) => setBusqueda(e.target.value)}
+                            className="w-full border rounded-2xl px-4 py-3 bg-white pl-12"
+                        />
+                    </div>
                 </div>
                 {loading ? (
                     <div className="bg-white rounded-3xl p-10 text-center">
                         Cargando...
                     </div>
                 ) : (
-                    <div className="space-y-4">
+                    <div className="space-y-2">
                         {productosFiltrados.map((producto) => {
                             const completo =
                                 producto.cantidad_surtida >=
@@ -244,12 +378,6 @@ export default function Surtido() {
                                 producto.cantidad_surtida > 0 &&
                                 producto.cantidad_surtida <
                                     producto.solicitado;
-                            const color =
-                                completo
-                                    ? "border-green-300"
-                                    : parcial
-                                    ? "border-yellow-300"
-                                    : "border-red-300";
                             const porcentaje =
                                 producto.solicitado === 0
                                     ? 0
@@ -273,86 +401,74 @@ export default function Surtido() {
                             return (
                                 <div
                                     key={producto.id}
-                                    className={`bg-white rounded-3xl border-2 ${color} p-5 shadow-sm`}
+                                    className="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 p-4 sm:p-5 md:p-6"
                                 >
-                                    <h3 className="text-2xl font-bold">
-                                        {producto.nombre}
-                                    </h3>
                                     <div className="flex justify-between items-start">
-                                        <div className="grid grid-cols-3 gap-4 mt-4">
-                                            <div className="bg-gray-50 rounded-2xl p-3">
-                                                <p className="text-gray-500">
-                                                    Solicitado:
-                                                </p>
-                                                <p className="text-2xl font-bold text-center">
-                                                    {producto.solicitado}
-                                                </p>
-                                            </div>
-                                            <div className="bg-gray-50 rounded-2xl p-3">
-                                                <p className="text-gray-500">
-                                                    Disponible:
-                                                </p>
-                                                <p className={`text-2xl font-bold text-center ${colorDisponible}`}>
-                                                    {producto.disponible}
-                                                </p>
-                                            </div>
-                                            <div className="bg-gray-50 rounded-2xl p-3">
-                                                {faltante > 0 ? (
-                                                    <p className="font-bold text-center text-red-600">
-                                                        Faltan {faltante} {producto.unidad_stock}(s)
-                                                    </p>
-                                                ) : (
-                                                    <p className="font-bold text-center text-green-600 ">
-                                                        Completo
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div>
-                                            {completo && (
-                                                <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold">
-                                                    Completo
-                                                </span>
-                                            )}
-                                            {parcial && (
-                                                <span className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs font-bold">
-                                                    Parcial
-                                                </span>
-                                            )}
-                                            {!completo && !parcial && (
-                                                <span className="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-bold">
-                                                    Sin stock
-                                                </span>
-                                            )}
-                                        </div>
+
+                                    <div>
+                                        <h3 className="text-xl sm:text-2xl font-bold text-slate-800">
+                                            {producto.nombre}
+                                        </h3>
+                                        <p className="text-xs text-slate-400 font-mono">
+                                            #{producto.codigo_barras}
+                                        </p>
                                     </div>
-                                    <div className="mt-4">
-                                        <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-                                            <div
-                                                className={`h-full ${
-                                                    completo
-                                                        ? "bg-green-500"
-                                                        : parcial
-                                                        ? "bg-yellow-500"
-                                                        : "bg-red-500"
-                                                }`}
-                                                style={{
-                                                    width: `${Math.min(
-                                                        porcentaje,
-                                                        100
-                                                    )}%`,
-                                                }}
-                                            />
-                                        </div>
-                                        <div className="mt-3 flex justify-between items-center">
-                                            <div>
-                                                <p className="text-xs text-gray-500">
-                                                    {producto.cantidad_surtida} /{""}
-                                                    {producto.solicitado} {""} {producto.unidad_stock}(s)
-                                                </p>
-                                            </div>
+                                    <div className="mt-3 flex items-center gap-2">
+                                        {completo && (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                                                <Check size={14}/>
+                                                Completo
+                                            </span>
+                                        )}
+                                        {parcial && (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
+                                                <SquareSlash size={14}/>
+                                                Parcial
+                                            </span>
+                                        )}
+                                        {!completo && !parcial && (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700">
+                                                <CircleX size={14}/>
+                                                Pendiente
+                                            </span>
+                                        )}
+                                    </div>
+                                        
+                                    </div>
+                                    <div className="mb-1 flex flex-wrap items-center gap-4">
+                                        <p>
+                                            <span className="text-slate-500">
+                                                Solicitado
+                                            </span>
+                                            <span className="font-bold ml-1">
+                                                {producto.solicitado}
+                                            </span>
+                                        </p>
+                                        <p>
+                                            <span className="text-slate-500">
+                                                Disponible
+                                            </span>
+                                            <span className={`font-bold ml-1 ${colorDisponible}`}>
+                                                {producto.disponible}
+                                            </span>
+                                        </p>
+                                        <p className="text-sm">
+                                            <span className="text-slate-500">
+                                                Faltan
+                                            </span>
+                                            <span className="font-bold ml-1 text-red-600">
+                                                {faltante}
+                                            </span>
+                                        </p>
+                                        
+                                    </div>
+                                    <div className="mt-3">
+                                        <div className="mb-2 flex items-center justify-between">
+                                            <p className="mt-2 text-sm text-slate-500">
+                                                {producto.cantidad_surtida} de {producto.solicitado} {producto.unidad_stock}(s)
+                                            </p>
                                             <span
-                                                className={`text-3xl font-extrabold ${
+                                                className={`text-lg font-bold ${
                                                     completo
                                                         ? "text-green-600"
                                                         : parcial
@@ -362,14 +478,25 @@ export default function Surtido() {
                                             >
                                                 {porcentaje}%
                                             </span>
+                                            
+                                        </div>
+                                        <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200">
+                                            <div className={`h-full rounded-full transition-all duration-300 ${
+                                                completo
+                                                    ? "bg-green-500"
+                                                    : parcial
+                                                    ? "bg-yellow-500"
+                                                    : "bg-red-500"
+                                            }`}
+                                            style={{width: `${Math.min(porcentaje, 100)}%`}}
+                                            />
+                                            
                                         </div>
                                     </div>
-                                    <div className="mt-4">
-                                        <label className="block text-sm font-medium text-gray-600 mb-2">
-                                            Cantidad surtida
-                                        </label>
-                                        <div className="flex items-center gap-3">
+                                    <div className="mb-1">
+                                        <div className="mt-4 flex items-center justify-center gap-3 sm:justify-start">
                                             <button
+                                                disabled={confirmando}
                                                 onClick={() => 
                                                     actualizarCantidad(
                                                         producto.id,
@@ -379,12 +506,13 @@ export default function Surtido() {
                                                         )
                                                     )
                                                 }
-                                                className="w-10 h-10 flex items-center justify-center rounded-xl bg-red-100 text-red-700 font-bold text-xl hover:bg-red-200 cursor-pointer"
+                                                className="w-11 h-11 flex items-center justify-center rounded-xl bg-red-100 text-red-700 font-bold text-xl hover:bg-red-200 cursor-pointer"
                                             >
                                                 <Minus size={20}/>
                                             </button>
                                             <div>
                                             <input 
+                                                disabled={confirmando}
                                                 type="number"
                                                 min={0}
                                                 onClick={(e) => e.currentTarget.select()}
@@ -398,10 +526,11 @@ export default function Surtido() {
                                                 )}
                                                 max={producto.disponible}
                                                 value={producto.cantidad_surtida}
-                                                className="w-28 text-center text-xl font-bold border rounded-xl px-3 py-2"
+                                                className="w-28 sm:w-32 h-12 text-center text-2xl font-bold border border-slate-300 rounded-2xl bg-slate-50 shadow-sm focus:ring-4 focus:ring-blue-100 focus:border-blue-500"
                                             />
                                             </div>
                                             <button
+                                                disabled={confirmando}
                                                 onClick={() => actualizarCantidad(
                                                     producto.id,
                                                     Math.min(
@@ -409,14 +538,26 @@ export default function Surtido() {
                                                         producto.disponible
                                                     )
                                                 )}
-                                                className="w-10 h-10 flex items-center justify-center rounded-xl bg-green-100 text-green-700 font-bold text-xl hover:bg-green-200 cursor-pointer"
+                                                className="w-11 h-11 flex items-center justify-center rounded-xl bg-green-100 text-green-700 font-bold text-xl hover:bg-green-200 cursor-pointer"
                                             >
                                                 <Plus size={20}/>
                                             </button>
                                         </div>
-                                        <div className="flex gap-2 mt-2">
+                                        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                                             <button
                                                 onClick={() => 
+                                                    actualizarCantidad(
+                                                        producto.id,
+                                                        producto.solicitado
+                                                    )
+                                                }
+                                                className="flex items-center justify-center gap-2 rounded-2xl bg-green-600 px-4 py-3 text-white font-semibold shadow-sm hover:bg-green-700 transition-colors cursor-pointer"
+                                            >
+                                                <Check size={18}/>
+                                                Completo
+                                            </button>
+                                            <button 
+                                                onClick={() => {
                                                     actualizarCantidad(
                                                         producto.id,
                                                         Math.min(
@@ -424,30 +565,21 @@ export default function Surtido() {
                                                             producto.disponible
                                                         )
                                                     )
-                                                }
-                                                className="px-3 py-2 rounded-xl bg-blue-100 text-blue-700 text-sm cursor-pointer"
-                                            >
-                                                Surtir Máximo
-                                            </button>
-                                            <button 
-                                                onClick={() => {
-                                                    actualizarCantidad(
-                                                        producto.id,
-                                                        producto.solicitado
-                                                    )
                                                 }}
-                                                className="px-3 py-2 rounded-xl bg-green-100 text-green-700 text-sm cursor-pointer"
+                                                className="rounded-2xl bg-slate-100 px-4 py-3 text-slate-700 font-semibold hover:bg-slate-200 transition-colors cursor-pointer"
                                             >
-                                                Completo
+                                                Surtir máximo
                                             </button>
+                                            {producto.cantidad_surtida > 0 &&(
                                             <button
                                                 onClick={() =>
                                                     actualizarCantidad(producto.id,0)
                                                 }
-                                                className="px-3 py-2 rounded-xl bg-red-100 text-red-700 text-sm cursor-pointer"
+                                                className="sm:col-span-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-2 text-red-700 font-semibold hover:bg-red-100 transition-colors cursor-pointer"
                                             >
-                                                Sin stock
+                                                Vaciar surtido
                                             </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -457,59 +589,89 @@ export default function Surtido() {
                 )}
             </div>
             
-            <div className="sticky bottom-0 pt-4">
-                <div className="bg-white border-t shadow-2xl rounded-t-3xl p-5">
-                    <div className="max-w-7xl mx-auto flex justify-between items-center">
-                        <div className="flex gap-8">
-                            <div>
-                                <p className="text-sm text-gray-500">
-                                    Productos
-                                </p>
-                                <p className="font-bold text-xl flex justify-center">
-                                    {productos.length}
-                                </p>
+            <div className="mt-10 bg-white rounded-3xl border border-slate-200 shadow-sm p-6" ref={footerRef}>
+                    <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
+                        <div className="mb-2">
+                            <h2 className="text-xl font-bold text-slate-800">
+                                Resumen del surtido
+                            </h2>
+                            <p className="text-slate-500">
+                                Revisa los resultados antes de finalizar la lista
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2">
+                            <ListCheck size={16}/>
+                            <span>
+                                {productos.length}
+                            </span>
+                            <span>
+                                Productos
+                            </span>
+                        </div>
+                        <div className="flex flex-wrap gap-3">
+                            <div className="flex items-center gap-2 rounded-xl bg-green-50 px-4 py-2">
+                                <Check size={18}/>
+                                <span className="font-semibold">{completos}</span>
+                                <span className="text-green-700">Completos</span>
                             </div>
-                            <div>
-                                <p className="text-green-600 flex">
-                                    <Check size={22}/> {completos}
-                                </p>
+                            <div className="flex items-center gap-2 rounded-xl bg-yellow-50 px-4 py-2">
+                                <SquareSlash size={18}/>
+                                <span className="font-semibold">{parciales}</span>
+                                <span className="text-yellow-700">Parciales</span>
                             </div>
-                            <div>
-                                <p className="text-yellow-600 flex">
-                                    <SquareSlash size={22}/>{parciales}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-red-600 flex">
-                                    
-                                    <CircleX size={22}/> {pendientes}
-                                </p>
+                            <div className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2">
+                                <CircleX size={18}/>
+                                <span className="font-semibold">{pendientes}</span>
+                                <span className="text-red-700">Pendientes</span>
                             </div>
                         </div>
                         <div className="flex gap-3">
-                            <button
-                                onClick={() => guardar()}
-                                className="px-6 py-3 rounded-2xl border border-gray-300 bg-white hover:bg-gray-50 font-semibold cursor-pointer"
-                            >
-                                Guardar cambios
-                            </button>
-                            <button className="px-8 py-3 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-semibold shadow-lg cursor-pointer" onClick={() => setModalFinalizar(true)}>
+                            <button className="disabled:bg-gray-300 disabled:cursor-not-allowed w-full md:w-72 py-4 rounded-2xl text-lg bg-green-600 hover:bg-green-700 text-white font-bold shadow-lg transition-colors cursor-pointer" onClick={() => setModalFinalizar(true)} disabled={completos === 0 && parciales === 0}>
                                 Finalizar surtido
                             </button>
                         </div>
                     </div>
                 </div>
-            </div>
+
+            <button
+                onClick={() =>
+                    footerRef.current?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "end",
+                    })
+                }
+                className="fixed bottom-6 right-6 z-40 h-16 w-16 rounded-full bg-green-600 text-white shadow-xl hover:bg-green-700 transition flex items-center justify-center cursor-pointer"
+            >
+                <ListChecks size={30}/>
+            </button>
             {modalFinalizar && (
-                <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-3xl p-6 w-full max-w-md">
-                        <div className="flex justify-between border-b border-gray-400 ">
-                            <h2 className="text-xl font-bold mb-2">
+                <div className="fixed inset-0 p-4 sm:p-6 bg-black/40 flex items-center justify-center z-50" onClick={() => {if (!confirmando) {setModalFinalizar(false);}}}>
+                    
+                    <div className="relative bg-white rounded-3xl p-6 w-full max-w-md animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+                        <button
+                            type="button"
+                            disabled={confirmando}
+                            onClick={() => {
+                                if (!confirmando) {
+                                    setModalFinalizar(false);
+                                }
+                            }}
+                            className="cursor-pointer absolute top-4 right-4 h-10 w-10 rounded-full flex items-center justify-center hover:bg-slate-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <X size={20}/>
+                        </button>
+                        <div className="flex flex-col items-center text-center mb-4">
+                            <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center">
+                                <ListCheck className="text-amber-600" size={34}/>
+                            </div>
+                            <h2 className="text-2xl font-bold mt-4">
                                 Finalizar surtido
                             </h2>
-                            <X onClick={() => setModalFinalizar(false)} className="text-gray-700 hover:text-gray-800 cursor-pointer" size={22}/>
+                            <p className="text-slate-500 mt-1">
+                                Está acción descontara el inventario
+                            </p>
                         </div>
-                        <div className="space-y-3">
+                        <div className="border-y py-3 my-4">
                             <div className="flex justify-between">
                                 <span className="flex"> <Check className="text-green-700 font-bold" size={22}/> Completos</span>
                                 <span className="text-green-700 font-bold">{completos}</span>
@@ -523,26 +685,42 @@ export default function Surtido() {
                                 <span className="font-bold text-red-700">{pendientes}</span>
                             </div>
                         </div>
-                        <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-4 mt-5 mb-5">
-                            <p className="text-yellow-800 font-semibold">
-                                Se descontará el inventario y la lista quedará marcada como surtida.
-                                Está acción no se puede deshacer.
+                        <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-3 my-4 text-yellow-800 font-semibold">
+                            <p>
+                                Al confirmar:
+                            </p>
+                            <p>
+                                • Se descontará el inventario.
+                            </p>
+                            <p>
+                                • La listá quedará como surtida.
+                            </p>
+                            <p>
+                                • Esta acción no puede deshacerse.
                             </p>
                         </div>
-                        <div className="flex justify-end gap-3">
+                        {hayPendientes && (
+                            <div className="bg-red-50 border border-red-200 rounded-2xl p-3 my-4 text-red-800 font-semibold">
+                                <p className="flex gap-2 text-center"><TriangleAlert/> Hay {pendientes} productos sin surtir</p>
+                                <p>¿Deseas finalizar de todas formas?</p>
+                            </div>
+                        )}
+                        <div className="mt-6 flex flex-col-reverse sm:flex-row gap-3">
                             <button
+                                disabled={confirmando}
                                 onClick={() => setModalFinalizar(false)}
-                                className="px-5 py-3 rounded-2xl border hover:bg-gray-50 cursor-pointer"
+                                className="flex-1 px-4 py-3 rounded-2xl border hover:bg-gray-50 cursor-pointer"
                             >
                                 Cancelar
                             </button>
                             <button 
                                 onClick={confirmarLista}
                                 disabled={confirmando}
-                                className="px-5 py-3 rounded-2xl bg-green-600 text-white hover:bg-green-700 cursor-pointer"
+                                className="flex-1 px-4 py-3 text-lg font-bold rounded-2xl bg-green-600 text-white hover:bg-green-700 cursor-pointer"
                             >
                                 {confirmando ? "Finalizando..." : "Confirmar"}
                             </button>
+                            
                         </div>
                     </div>
                 </div>

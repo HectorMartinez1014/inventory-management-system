@@ -23,7 +23,6 @@ export default function DetalleLista() {
     const [nombre, setNombre] = useState("");
 
     const cargarLista = useCallback(async () => {
-        setLoading(true);
 
         const { data, error } = await supabase
             .from("listas")
@@ -46,14 +45,16 @@ export default function DetalleLista() {
                 )    
             `)
             .eq ("id", id)
+            .order("id", {
+                foreignTable: "detalle_lista",
+                ascending: true,
+            })
             .single<ListaDetalle>();
         if (error) {
             console.error(error);
         } else {
             setLista(data)
-            console.log(data)
         }
-        setLoading(false);
     }, [id]);
 
     const productosFiltrados = lista?.detalle_lista.filter((item) => 
@@ -63,10 +64,59 @@ export default function DetalleLista() {
     ) ?? [];
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void cargarLista();
+        const cargar = async () => {
+            setLoading(true);
+            await cargarLista();
+            setLoading(false);
+        };
+
+        void cargar();
     }, [cargarLista]);
     
+        useEffect(() => {
+        if (!id) return;
+        const channel = supabase
+            .channel(`detalle-lista-${id}`)
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "detalle_lista",
+                    filter: `lista_id=eq.${id}`,
+                },
+                (payload) => {
+                    console.log("Realtime", payload.eventType, payload)
+                    void cargarLista();
+                }
+            )
+            .on(
+                "postgres_changes",
+                {
+                    event: "UPDATE",
+                    schema: "public",
+                    table: "listas",
+                    filter: `id=eq.${id}`,
+                },
+                (payload) => {
+                    const listaNueva = payload.new as {
+                        estado: string;
+                    };
+                    setLista((prev) => 
+                        prev
+                            ? {
+                                ...prev,
+                                estado: listaNueva.estado as ListaDetalle["estado"],
+                            }
+                            : prev
+                    );
+                } 
+            )
+            .subscribe();
+        return () => {
+            void supabase.removeChannel(channel);
+        };
+    }, [id, cargarLista]);
 
     if (loading) {
         return (

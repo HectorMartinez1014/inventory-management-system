@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import type { Lista } from "../types";
 import { useNavigate } from "react-router-dom";
@@ -20,12 +20,18 @@ export default function Listas() {
                 estado,
                 creada_automaticamente,
                 sucursal: sucursal_id(nombre),
-                detalle_lista(id)
+                detalle_lista(
+                    id,
+                    cantidad,
+                    cantidad_surtida
+                )
             `)
             .eq("fecha", hoy)
             .order("id");
         if (!error && data) {
-            setListas(data as Lista[]);
+            const listas = data as unknown as Lista[];
+            setListas(listas);
+
         } else {
             console.log(error);
         }
@@ -37,6 +43,7 @@ export default function Listas() {
     const listasSurtiendo = listas.filter((l) => l.estado === "surtiendo").length;
     const [filtro, setFiltro] = useState<"todas" | "pendiente" | "surtida" | "surtiendo">("todas");
     const [modalNuevaLista, setModalNuevaLista] = useState(false);
+
 
     const iniciarSurtido = async (listaId: number) => {
         const { error } = await supabase
@@ -57,17 +64,80 @@ export default function Listas() {
         return lista.estado === filtro;
     });
 
+    const progresoTotal = listas.reduce((total, lista) => {
+        switch (lista.estado) {
+            case "pendiente":
+                return total;
+            case "surtiendo":
+                return total + 0.5;
+            case "surtida":
+                return total + 1;
+            default: 
+                return total;
+        }
+    }, 0);
+
     const porcentaje =
         listas.length === 0
             ? 0
-            : Math.round((listasSurtidas / listas.length) * 100);
+            : Math.round((progresoTotal / listas.length) * 100);
+
+    const actualizarRef = useRef<
+        ReturnType<typeof setTimeout> | null
+    >(null);
 
     useEffect(() => {
-        const cargar = async () => {
-            await obtenerListas();
-        };
+        if (actualizarRef.current) {
+            clearTimeout(actualizarRef.current);
+        }
 
-        void cargar();
+        actualizarRef.current = setTimeout(() => {
+            void obtenerListas();
+        }, 300);
+        const channel = supabase
+            .channel("listas-tiempo-real")
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "listas",
+                },
+                (payload) => {
+                    console.log("Cambio listas", payload);
+                    if (actualizarRef.current) {
+                        clearTimeout(actualizarRef.current);
+                    }
+
+                    actualizarRef.current = setTimeout(() => {
+                        void obtenerListas();
+                    }, 300);
+                }
+            )
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "detalle_lista",
+                },
+                (payload) => {
+                    console.log("Cambio detalle", payload);
+                    if (actualizarRef.current) {
+                        clearTimeout(actualizarRef.current);
+                    }
+
+                    actualizarRef.current = setTimeout(() => {
+                        void obtenerListas();
+                    }, 300);
+                }
+            )
+            .subscribe((status) => {
+                console.log(status);
+            });
+        return () => {
+            void supabase.removeChannel(channel);
+        };
     }, []);
 
 
@@ -78,10 +148,20 @@ export default function Listas() {
                     <p className="text-gray-500 text-sm">
                         Avance del día
                     </p>
-
-                    <h2 className="text-4xl font-bold text-blue-600 mt-2">
-                        {porcentaje}%
-                    </h2>
+                    <div className="flex items-end gap-3 mt-2">
+                        <h2 className="text-5xl font-bold text-blue-600 mt-2">
+                            {porcentaje}%
+                        </h2>
+                        <p className="text-gray-500 mb-2">
+                            {listasSurtidas} de {listas.length} listas completadas
+                        </p>
+                    </div>
+                    <div className="mt-5 h-3 bg-gray-200 rounded-full overflow-hidden">
+                        <div
+                            className="bg-blue-600 h-full transition-all duration-500"
+                            style={{ width: `${porcentaje}%` }}
+                        />
+                    </div>
                 </div>
                 <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div>
@@ -96,17 +176,17 @@ export default function Listas() {
                                 year: "numeric"
                             })}
                         </p>
-                        <p className="text-gray-500 mt-1">Control diario de faltantes y surtido de sucursales</p>
+                        <p className="text-gray-500 mt-1">`Control diario de faltantes y surtido de sucursales`</p>
                     </div>
-                    <div className="flex gap-3">
+                    <div className="flex flex-col sm:flex-row gap-3">
                         <button 
                             onClick={obtenerListas}
-                            className="px-5 py-3 rounded-2xl bg-white border border-gray-300 hover:bg-gray-50 transition font-medium cursor-pointer">
+                            className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-white border border-gray-300 hover:bg-gray-50 transition font-medium cursor-pointer">
                             Actualizar
                         </button>
                         <button 
                             onClick={() => setModalNuevaLista(true)}
-                            className="px-5 py-3 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer">
+                            className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer">
                             Nueva Lista
                         </button>
                     </div>
@@ -134,12 +214,12 @@ export default function Listas() {
                 </div>
                 )}
                 <div>
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xl font-bold text-gray-800">Listas del día</h2>
-                        <div className="flex gap-2">
+                    <div className="sm:flex items-center justify-between mb-4">
+                        <h2 className="mb-1 text-xl font-bold text-gray-800">Listas del día</h2>
+                        <div className="flex overflow-x-auto whitespace-nowrap pb-2 gap-2">
                             <button
                                 onClick={() => setFiltro("pendiente")}
-                                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
+                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${
                                     filtro === "pendiente"
                                         ? "bg-yellow-100 text-yellow-700"
                                         : "bg-gray-200 text-gray-700"
@@ -150,7 +230,7 @@ export default function Listas() {
 
                             <button
                                 onClick={() => setFiltro("surtida")}
-                                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
+                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${
                                     filtro === "surtida"
                                         ? "bg-green-100 text-green-700"
                                         : "bg-gray-200 text-gray-700"
@@ -161,7 +241,7 @@ export default function Listas() {
                                 
                             <button
                                 onClick={() => setFiltro("surtiendo")}
-                                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
+                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${
                                     filtro === "surtiendo"
                                         ? "bg-red-100 text-red-700"
                                         : "bg-gray-200 text-gray-700" 
@@ -172,7 +252,7 @@ export default function Listas() {
 
                             <button
                                 onClick={() => setFiltro("todas")}
-                                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
+                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${
                                     filtro === "todas"
                                         ? "bg-blue-100 text-blue-700"
                                         : "bg-gray-200 text-gray-700"
@@ -196,10 +276,22 @@ export default function Listas() {
                         {listasFiltradas.map((lista) => {
                             const pendiente = lista.estado === "pendiente";
                             const surtiendo = lista.estado === "surtiendo";
+                            const cantidadSolicitada = lista.detalle_lista.reduce(
+                                (total, producto) => total + Number(producto.cantidad), 0
+                            );
+                            const cantidadSurtida = lista.detalle_lista.reduce(
+                                (total, producto) => total + Number(producto.cantidad_surtida), 0
+                            );
+
+                            const progreso =
+                                cantidadSolicitada === 0
+                                    ? 0
+                                    : Math.round((cantidadSurtida / cantidadSolicitada) * 100);
+
                             return (
                                 <div
                                     key={lista.id}
-                                    className="bg-white rounded-3xl shadow-md border-gray-200 overflow-hidden hover:shadow-xl transition-all duration-300"
+                                    className="bg-white rounded-3xl shadow-md border-gray-200 overflow-hidden hover:shadow-xl hover:-translate-y-1 transform transition-all duration-300"
                                 >
                                     <div
                                         className={`h-2 w-full ${
@@ -210,11 +302,11 @@ export default function Listas() {
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <h3 className="text-2xl font-bold text-gray-800">
-                                                    {lista.sucursal?.[0]?.nombre}
+                                                    {lista.sucursal?.nombre}
                                                 </h3>
-                                                <p className="text-sm text-gray-500 mt-1">
-                                                    Lista #{lista.id}
-                                                </p>
+                                                <span className="text-xs px-2 py-1 bg-gray-100 rounded-full">
+                                                    #{String(lista.id).padStart(3,"0")}
+                                                </span>
                                             </div>
                                             <span
                                                     className={`px-3 py-1 rounded-full text-xs font-bold ${ pendiente
@@ -239,17 +331,39 @@ export default function Listas() {
                                             </div>
                                             <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
                                                 <p className="text-xs text-gray-500 uppercase tracking-wide">
-                                                    Tipo
+                                                    Progreso del surtido
                                                 </p>
-                                                <h4 className="text-lg font-bold text-gray-800 mt-2">
-                                                    {lista.creada_automaticamente
-                                                        ? "Automática"
-                                                        : "Manual"
-                                                    }
-                                                </h4>
+                                                {surtiendo && (
+                                                    <div className="space-y-2">
+
+                                                        <div className="flex justify-between items-center">
+
+                                                            <p className="text-sm font-semibold text-blue-700">
+                                                                {progreso}%
+                                                            </p>
+
+                                                        </div>
+
+                                                        <div className="w-full h-2 rounded-full bg-gray-200 overflow-hidden">
+
+                                                            <div
+                                                                className="h-full bg-blue-600 transition-all duration-500"
+                                                                style={{
+                                                                    width: `${progreso}%`
+                                                                }}
+                                                            />
+
+                                                        </div>
+
+                                                        <p className="text-xs text-gray-500">
+                                                            {cantidadSurtida} de {cantidadSolicitada} piezas surtidas
+                                                        </p>
+
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
-                                        <div className="flex gap-3 pt-2">
+                                        <div className="flex flex-col sm:flex-row gap-3 pt-2">
                                             <button 
                                                 className="flex-1 px-4 py-4 rounded-2xl bg-gray-100 hover:bg-gray-200 transition font-medium cursor-pointer"
                                                 onClick={() => {

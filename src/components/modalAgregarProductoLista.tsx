@@ -90,12 +90,24 @@ export default function ModalAgregarProductoLista({open, listaId, onClose, onAdd
         onClose();
     }
 
+    useEffect(() => {
+        if (open) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        }
+    
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [open]);
+
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-3xl w-full max-w-xl shadow-xl">
-                <div className="border-b p-5 flex justify-between items-center">
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-3 sm:p-4" onClick={cerrar}>
+            <div className="bg-white rounded-3xl w-full max-w-xl max-h-[90vh] overflow-hidden shadow-xl" onClick={(e) => e.stopPropagation()}>
+                <div className="border-b p-4 sm:p-5 flex justify-between items-center">
                     <h2 className="text-xl font-bold">
                         Agregar Producto
                     </h2>
@@ -106,7 +118,7 @@ export default function ModalAgregarProductoLista({open, listaId, onClose, onAdd
                         <X size={28}/>
                     </button>
                 </div>
-                <div className="p-5 space-y-4">
+                <div className=" p-4 sm:p-5 space-y-4 overflow-y-auto max-h-[75vh]">
                     <input 
                         ref={busquedaRef}
                         type="text" 
@@ -115,11 +127,11 @@ export default function ModalAgregarProductoLista({open, listaId, onClose, onAdd
                         onChange={(e) => 
                             setBusqueda(e.target.value)
                         }
-                        className="w-full border rounded-2xl p-3"
+                        className="w-full border rounded-2xl p-3 text-base"
                     />
 
                     {!productoSeleccionado ? (
-                        <div className="max-h-80 overflow-y-auto space-y-2">
+                        <div className="max-h-[55vh] overflow-y-auto space-y-2">
                             {productosFiltrados.map((producto) => (
                                 <button
                                     key={producto.id}
@@ -153,7 +165,8 @@ export default function ModalAgregarProductoLista({open, listaId, onClose, onAdd
                                 </label>
                                 <input 
                                     ref={cantidadRef}
-                                    type="any" 
+                                    type="number" 
+                                    inputMode="decimal"
                                     min={0.01}
                                     value={cantidad}
                                     onChange={(e) =>
@@ -167,7 +180,7 @@ export default function ModalAgregarProductoLista({open, listaId, onClose, onAdd
                                             void agregarProducto();
                                         }
                                     }}
-                                    className="w-full border rounded-2xl p-3"    
+                                    className="w-full border rounded-2xl p-3 text-base"    
                                 />
                                 {productoSeleccionado?.disponible < cantidad && (
                                     <p className="text-sm text-yellow-800 mt-2 bg-yellow-50">
@@ -175,7 +188,7 @@ export default function ModalAgregarProductoLista({open, listaId, onClose, onAdd
                                     </p>
                                 )}
                             </div>
-                            <div className="flex gap-3">
+                            <div className="flex flex-col sm:flex-row gap-3">
                                 <button
                                     onClick={() => 
                                         setProductoSeleccionado(null)

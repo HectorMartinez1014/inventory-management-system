@@ -5,8 +5,10 @@ export type Lista = {
     creada_automaticamente: boolean;
     sucursal: {
         nombre: string;
-    }[];
-    detalle_lista?: {
+    };
+    detalle_lista: {
         id: number;
+        cantidad: number;
+        cantidad_surtida: number;
     }[];
 };

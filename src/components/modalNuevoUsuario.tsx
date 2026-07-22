@@ -236,7 +236,7 @@ export default function ModalNuevoUsuario({open, onClose, onUsuarioCreado}: Prop
             <div className="bg-white w-full max-w-2xl rounded-4xl max-h-[90vh] shadow-2xl overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between p-6 border-b border-gray-100">
                     <div className="flex items-center gap-4">
-                        <div className="shrink-0  w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                        <div className="shrink-0 w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">
                             <UserPlus size={28}/>
                         </div>
                         <div>

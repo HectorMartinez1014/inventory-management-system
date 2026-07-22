@@ -16,7 +16,7 @@ export default function Sidebar({open, onClose}: Props) {
         navigate('/login');
     };
 
-    useEffect (() => {
+    useEffect (() => {  
         const getUser = async() => {
             const {data} = await supabase.auth.getUser();
             setUserEmail(data.user?.email || null);
@@ -29,12 +29,12 @@ export default function Sidebar({open, onClose}: Props) {
             {open && (
                 <div
                     onClick={onClose}
-                    className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+                    className="fixed inset-0 h-dvh bg-black/40 z-40 lg:hidden"
                 />
             )}
             <div
                 className={`
-                    fixed left-0 top-0 w-64 h-screen bg-gray-900 text-white p-4 flex flex-col justify-between z-50 transform transition-transform duration-300
+                    fixed left-0 top-0 w-64 h-dvh bg-gray-900 text-white p-4 flex flex-col justify-between z-50 transform transition-transform duration-300
                     ${
                         open
                             ? "translate-x-0"
@@ -43,7 +43,7 @@ export default function Sidebar({open, onClose}: Props) {
                     lg:translate-x-0    
                 `}
             >
-            <div>
+            <div className="flex-1 min-h-0 overflow-y-auto">
                 <h1 className="text-xl font-bold mb-6">Bodega</h1>
                 <nav className="flex flex-col gap-2">
                     <NavLink to="/" 
@@ -140,7 +140,7 @@ export default function Sidebar({open, onClose}: Props) {
                     </NavLink>
                 </nav>
             </div>
-            <div className="border-t border-gray-700 pt-4">
+            <div className="border-t border-gray-700 pt-4 mt-4">
                 <div className="mb-3">
                     <p className="text-xs text-gray-400">Sesión iniciada</p>
                     <p className="text-sm font-medium truncate">

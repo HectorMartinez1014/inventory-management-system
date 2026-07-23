@@ -176,18 +176,19 @@ export default function Listas() {
                                 year: "numeric"
                             })}
                         </p>
-                        <p className="text-gray-500 mt-1">`Control diario de faltantes y surtido de sucursales`</p>
+                        <p className="text-gray-500 mt-1">Control diario de faltantes y surtido de sucursales</p>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3">
                         <button 
-                            onClick={obtenerListas}
-                            className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-white border border-gray-300 hover:bg-gray-50 transition font-medium cursor-pointer">
-                            Actualizar
-                        </button>
-                        <button 
                             onClick={() => setModalNuevaLista(true)}
-                            className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer">
+                            className="w-full sm:w-auto px-5 py-4 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer">
                             Nueva Lista
+                        </button>
+                        <button
+                            className="w-full sm:w-auto px-5 py4 rounded-2xl bg-orange-400 text-white hover:bg-orange-600 transition font-semibold shadow-lg cursor-pointer"
+                            onClick= {() => navigate(`../historialListas`)}
+                        >
+                            Historial
                         </button>
                     </div>
                 </div>
@@ -356,7 +357,7 @@ export default function Listas() {
                                                         </div>
 
                                                         <p className="text-xs text-gray-500">
-                                                            {cantidadSurtida} de {cantidadSolicitada} piezas surtidas
+                                                            {cantidadSurtida} de {cantidadSolicitada} productos surtidos
                                                         </p>
 
                                                     </div>
@@ -385,11 +386,11 @@ export default function Listas() {
                                             <button 
                                                 onClick={() => navigate(`/listas/${lista.id}`)}
                                                 className={`flex-1 px-4 py-3 rounded-2xl text-white font-semibold transition shadow-lg cursor-pointer ${
-                                                pendiente
+                                                pendiente || surtiendo
                                                     ? "bg-blue-600 hover:bg-blue-700"
                                                     : "bg-green-600 hover:bg-green-700"
                                             }`}>
-                                                {pendiente ? "Capturar faltantes" : "Ver detalle"}
+                                                {pendiente || surtiendo ? "Capturar faltantes" : "Ver detalle"}
                                             </button>
                                         </div>
                                     </div>

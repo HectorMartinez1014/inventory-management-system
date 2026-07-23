@@ -54,6 +54,7 @@ export default function DetalleLista() {
             console.error(error);
         } else {
             setLista(data)
+
         }
     }, [id]);
 
@@ -133,7 +134,7 @@ export default function DetalleLista() {
         );
     }
 
-    const pendiente = lista.estado === "pendiente";
+    const pendiente = lista.estado === "pendiente" || "surtiendo";
 
     const unidades: Record<ItemLista["producto"]["unidad_stock"], string> = {
         pieza: "pieza(s)",
@@ -319,12 +320,15 @@ export default function DetalleLista() {
                 }}
                 onSave={async (cantidad) => {
                     if (!detalleEditar) return;
-
+                    const {
+                        data: { user },
+                    } = await supabase.auth.getUser();
                     const {error} = await supabase.rpc(
                         "actualizar_cantidad_lista",
                         {
                             p_detalle_id: detalleEditar,
                             p_cantidad: cantidad,
+                            p_update_by: user?.id,
                         }
                     );
                     if (error) {

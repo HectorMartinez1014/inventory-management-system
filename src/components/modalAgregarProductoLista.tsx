@@ -62,6 +62,7 @@ export default function ModalAgregarProductoLista({open, listaId, onClose, onAdd
 
     const agregarProducto = async () => {
         if (!productoSeleccionado) return;
+        const { data: { user }, } = await supabase.auth.getUser();
         setLoading(true);
         const { error } = await supabase.rpc(
             "agregar_producto_lista",
@@ -69,6 +70,7 @@ export default function ModalAgregarProductoLista({open, listaId, onClose, onAdd
                 p_lista_id: listaId,
                 p_producto_id: productoSeleccionado.id,
                 p_cantidad: cantidad,
+                p_created_by: user?.id,
             }
         );
         setLoading(false);

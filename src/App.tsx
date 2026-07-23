@@ -11,6 +11,7 @@ import Administracion from "./pages/Administracion"
 import { Toaster } from "react-hot-toast";
 import DetalleLista from "./pages/DetalleLista"
 import Surtido from "./pages/Surtido";
+import HistorialListas from "./pages/HistorialListas";
 
 function App() {
     return (
@@ -41,6 +42,7 @@ function App() {
                     <Route path="/inventario" element={<Inventario />} />
                     <Route path="/productos" element={<Productos />} />
                     <Route path="/administracion" element={<Administracion/>}/>
+                    <Route path="/historialListas" element={<HistorialListas/>}/>
                   </Routes>
                 </Layout>
               }

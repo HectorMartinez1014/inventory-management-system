@@ -7,4 +7,6 @@ export type ProductoSurtido = {
     disponible: number;
     cantidad_surtida: number;
     unidad_stock: string;
+    codigo_barras: string;
+    agregado_despues: boolean;
 };

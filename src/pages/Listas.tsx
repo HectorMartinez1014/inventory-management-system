@@ -185,7 +185,7 @@ export default function Listas() {
                             Nueva Lista
                         </button>
                         <button
-                            className="w-full sm:w-auto px-5 py4 rounded-2xl bg-orange-400 text-white hover:bg-orange-600 transition font-semibold shadow-lg cursor-pointer"
+                            className="w-full sm:w-auto px-5 py-4 rounded-2xl bg-orange-400 text-white hover:bg-orange-600 transition font-semibold shadow-lg cursor-pointer"
                             onClick= {() => navigate(`../historialListas`)}
                         >
                             Historial

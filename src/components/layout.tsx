@@ -7,7 +7,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     return (
-        <div className="bg-gray-100 min-h-screen">
+        <div className="bg-slate-50 min-h-screen">
             <Sidebar 
                 open={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}

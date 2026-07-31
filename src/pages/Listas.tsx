@@ -44,12 +44,22 @@ export default function Listas() {
     const [filtro, setFiltro] = useState<"todas" | "pendiente" | "surtida" | "surtiendo">("todas");
     const [modalNuevaLista, setModalNuevaLista] = useState(false);
 
-
     const iniciarSurtido = async (listaId: number) => {
+        const {
+            data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) {
+            console.error("No hay usuario autenticado")
+            return;
+        }
+
         const { error } = await supabase
             .from("listas")
             .update({
-                estado:"surtiendo"
+                estado:"surtiendo",
+                surtido_iniciado_en: new Date().toISOString(),
+                surtido_iniciado_por: user.id
             })
             .eq("id", listaId);
         if (error) {

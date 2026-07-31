@@ -19,4 +19,6 @@ export type Producto = {
 
     factor_compra: number;
     requiere_peso: boolean;
+    producto_base: number | null;
+    producto_base_nombre: string | null;
 };

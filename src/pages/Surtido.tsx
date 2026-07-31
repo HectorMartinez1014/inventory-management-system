@@ -22,6 +22,7 @@ export default function Surtido() {
     const timeoutRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
     const productoRef = useRef<Map<number, HTMLDivElement>>(new Map());
     const footerRefs = useRef<HTMLDivElement>(null);
+    const [userId, setUserId] = useState<string | null>(null);
 
     const completos = productos.filter(
         p => p.cantidad_surtida >= p.solicitado
@@ -160,6 +161,14 @@ export default function Surtido() {
     }, [modalFinalizar, confirmando]);
 
     useEffect(() => {
+        const cargarUsuario = async () => {
+            const { data } = await supabase.auth.getUser();
+            setUserId(data.user?.id ?? null);
+        };
+        void cargarUsuario();
+    }, [])
+
+    useEffect(() => {
         if (!id) return;
        
         const chanel = supabase
@@ -271,11 +280,13 @@ export default function Surtido() {
     };
 
     const guardarCantidad = async (detalleId: number, cantidad: number) => {
-        console.log("actualizacion")
+        if (!userId) return;
         const { error } = await supabase
             .from("detalle_lista")
             .update({
-                cantidad_surtida: cantidad
+                cantidad_surtida: cantidad,
+                surtido_por: userId,
+                surtido_en: new Date().toISOString()
             })
             .eq("id", detalleId);
         if (error) {

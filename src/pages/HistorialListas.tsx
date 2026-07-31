@@ -150,6 +150,14 @@ export default function HistorialListas() {
         }
     };
 
+    function formatearFecha(fecha: string) {
+        const [y, m, d] = fecha.split("-").map(Number);
+        return new Date(y,m - 1, d).toLocaleDateString("es-MX", {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+        })
+    }
 
 
     return (
@@ -366,11 +374,7 @@ export default function HistorialListas() {
                                                 <div className="flex items-center gap-3 text-gray-600">
                                                     <Calendar size={18} />
                                                     <span>
-                                                        {new Date(lista.fecha).toLocaleDateString("es-MX", {
-                                                            day: "numeric",
-                                                            month: "short",
-                                                            year: "numeric"
-                                                        })}
+                                                        {formatearFecha(lista.fecha)}
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center gap-3 text-gray-600">
@@ -380,7 +384,7 @@ export default function HistorialListas() {
                                             </div>
                                             <div className="flex flex-col sm:flex-row gap-3 pt-2">
                                                 <button
-                                                    onClick={() => navigate(`/listas/${lista.id}`)}
+                                                    onClick={() => navigate(`/detalleListaHist/${lista.id}`)}
                                                     className="w-full flex items-center justify-center  gap-2 rounded-2xl bg-blue-600 hover:bg-blue-700 hover:shadow-lg active:scale-[0.98] cursor-pointer py-3 font-semibold text-white transition">
                                                     <Eye size={18} />
                                                     Ver detalle

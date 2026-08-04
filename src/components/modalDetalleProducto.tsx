@@ -2,7 +2,10 @@ import type { Producto, PrecioProveedor } from "../types";
 import { supabase } from "../lib/supabase";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
+import type { ProductoBase } from "../types";
+import Autocomplete from "./AutoComplete";
+import ModalNuevoProductoBase from "./modalNuevoProductoBase";
 
 type Props = {
     producto: Producto;
@@ -15,7 +18,10 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
     const [editando, setEditando] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState("");
-    console.log(producto)
+    const [productoBase, setProductoBase] = useState<ProductoBase[]>([]);
+    const [productoBaseSeleccionado, setProductoBaseSeleccionado] = useState<ProductoBase | null>(null);
+    const [modalProductoBase, setModalProductoBase] = useState(false);
+
 
     const mapProductoToForm = (producto: Producto) => ({
         nombre: producto.nombre,
@@ -81,6 +87,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
             .from("productos")
             .update({
                 ...form,
+                producto_base_id: productoBaseSeleccionado?.id ?? null,
                 usa_impuesto: form.usa_impuesto,
                 unidad_stock: form.unidad_stock,
                 unidad_compra: form.unidad_compra,
@@ -155,6 +162,29 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
         };
     }, []);
 
+    useEffect(() => {
+        const cargarProductoBase = async () => {
+            const { data } = await supabase
+                .from("productos_base")
+                .select("*")
+                .order("nombre")
+            if (data) {
+                setProductoBase(data);
+                        console.log(data)
+            }
+        };
+        cargarProductoBase();
+    }, []);
+
+    useEffect(() => {
+        if (!producto || productoBase.length === 0) return;
+        setProductoBaseSeleccionado(
+            productoBase.find(
+                p => p.id === producto.producto_base_id
+            ) ?? null
+        );
+    }, [producto, productoBase])
+
     if (!producto) return null;
 
     return (
@@ -170,7 +200,11 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                         <h2 className="text-xl font-bold">{producto.nombre}</h2>
                         <p className="text-white/80">{producto.codigo_barras}</p>
                     </div>
-                    <button className="cursor-pointer text-white text-x1 hover:opacity-70" onClick={onClose}><X size={20} /></button>
+                    <button className="cursor-pointer text-white text-x1 hover:opacity-70" onClick={() => {
+                        if (!modalProductoBase) {
+                            onClose();
+                        }
+                    }}><X size={20} /></button>
                 </div>
                 <div>
                     {errorMsg && (
@@ -214,6 +248,36 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                                     />
                                 ) : (
                                     <p className="font-semibold">{producto.nombre}</p>
+                                )}
+                            </div>
+                            <div className="p-3 rounded-lg col-span-2">
+                                <p className="text-gray-900 mb-2">
+                                    Producto base
+                                </p>
+                                {editando ? (
+                                <div className="flex gap-2">
+                                    <div className="flex-1">
+                                        <Autocomplete
+                                            items={productoBase}
+                                            value={productoBaseSeleccionado}
+                                            onChange={setProductoBaseSeleccionado}
+                                            getLabel={(p) => p.nombre}
+                                            placeholder="Buscar producto base..."
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setModalProductoBase(true)}
+                                        className="h-11 w-11 rounded-lg bg-blue-600 text-white hover:bg-blue-700 flex items-center justify-center cursor-pointer"
+                                    >
+                                        <Plus />
+                                    </button>
+                                </div>
+                                    
+                                ) : (
+                                    <p className="font-semibold">
+                                        {productoBaseSeleccionado?.nombre ?? "Sin producto base"}
+                                    </p>
                                 )}
                             </div>
                             <div className="p-3 rounded-lg text-center">
@@ -455,6 +519,11 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                             onClick={() => {
                                 setEditando(false);
                                 setForm(mapProductoToForm(producto));
+                                setProductoBaseSeleccionado(
+                                    productoBase.find(
+                                        p => p.id === producto.producto_base_id
+                                    ) ?? null
+                                );
                             }}
                             className="bg-red-600 text-white cursor-pointer hover:bg-red-700 flex-1 border rounded-xl h-11"
                         >
@@ -463,7 +532,11 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                     )}
                     {!editando && (
                     <button
-                        onClick={onClose}
+                        onClick={() => {
+                            if (!modalProductoBase) {
+                                onClose();
+                            }
+                        }}
                         className=" cursor-pointer flex-1 border border-gray-300 rounded-lg h-11 hover:bg-gray-100 transition"
                     >
                         Cerrar
@@ -476,6 +549,11 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                                 handleUpdate();
                             } else {
                                 setForm(mapProductoToForm(producto));
+                                setProductoBaseSeleccionado(
+                                    productoBase.find(
+                                        p => p.id === producto.producto_base_id
+                                    ) ?? null
+                                );
                                 setEditando(true);
                             }
                         }}
@@ -484,7 +562,20 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                     </button>
                 </div>
             </div>
-
+            {modalProductoBase && (
+                <ModalNuevoProductoBase
+                    onClose={() => setModalProductoBase(false)}
+                    onCreated={async () => {
+                        const { data } = await supabase
+                            .from("producto_base")
+                            .select("*")
+                            .order("nombre");
+                        if (data) {
+                            setProductoBase(data);
+                        }
+                    }}
+                />
+            )}
         </div>
     );
 }

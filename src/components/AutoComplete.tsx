@@ -1,0 +1,113 @@
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+type Props<T> = {
+    items: T[];
+    value: T | null;
+    onChange: (item: T | null) => void;
+    getLabel: (item: T) => string;
+    placeholder?: string;
+}
+
+export default function Autocomplete<T>({ items, value, onChange, getLabel, placeholder = "Buscar..." }: Props<T>) {
+    const [texto, setTexto] = useState("");
+    const [abierto, setAbierto] = useState(false);
+
+    const contenedorRef = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        if (value) {
+            setTexto(getLabel(value));
+        } else {
+            setTexto("");
+        }
+    }, [value, getLabel])
+
+    useEffect (() => {
+        const clickFuera = (e: MouseEvent) => {
+            if (
+                contenedorRef.current &&
+                !contenedorRef.current.contains(e.target as Node)
+            ) {
+                setAbierto(false);
+            }
+        };
+        document.addEventListener("mousedown", clickFuera);
+        return () =>
+            document.removeEventListener(
+                "mousedown",
+                clickFuera
+            );
+    }, []);
+    
+    const textoBusqueda = texto
+        .toLowerCase()
+        .trim();
+
+    const palabras = textoBusqueda
+        .split(/\s+/)
+        .filter(Boolean);
+
+    const filtrados = items.filter((item) => {
+        const nombre = getLabel(item).toLowerCase();
+        return palabras.every((p) =>
+            nombre.includes(p)
+        );
+    });
+
+    return (
+        <div className="relative" ref={contenedorRef}>
+            <input
+                value={texto}
+                placeholder={placeholder}
+                className="w-full border rounded-lg p-2"
+                onChange={(e) => {
+                    setTexto(e.target.value);
+                    setAbierto(true);
+                    if (value) {
+                        onChange(null);
+                    }
+                }}
+                onFocus={() => setAbierto(true)}
+            />
+            {
+                value &&
+                <button
+                    type="button"
+                    className="absolute right-3 top-2 text-gray-400 hover:text-red-500 cursor-pointer"
+                    onClick={() => {
+                        onChange(null);
+                        setTexto("");
+                    }}
+                >
+                    <X className="font-bold"/>
+                </button>
+            }
+            {
+                abierto &&
+                filtrados.length > 0 &&
+                (
+                    <div className="absolute z-50 mt-1 w-full bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                        {
+                            filtrados.map((item, index) => (
+                                <button
+                                    key={index}
+                                    type="button"
+                                    className="w-full text-left px-3 py-2 hover:bg-blue-100 cursor-pointer"
+                                    onClick={() => {
+                                        onChange(item);
+                                        setTexto(getLabel(item));
+                                        setAbierto(false);
+                                    }}  
+                                >
+                                    {getLabel(item)}
+                                </button>
+                            ))
+                        }
+                    </div>
+                )
+            }
+        </div>
+    );
+        
+}

@@ -1,3 +1,5 @@
+import type { ProductoBase } from "./productoBase";
+
 export type Producto = {
     id: number;
     codigo_barras: string;
@@ -19,6 +21,8 @@ export type Producto = {
 
     factor_compra: number;
     requiere_peso: boolean;
-    producto_base: number | null;
+    producto_base_id: number | null;
+
+    producto_base?: ProductoBase | null;
     producto_base_nombre: string | null;
 };

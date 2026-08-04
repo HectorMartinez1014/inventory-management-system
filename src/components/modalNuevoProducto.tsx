@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import toast from "react-hot-toast";
+import type { ProductoBase } from "../types";
+import Autocomplete from "./AutoComplete";
+import ModalNuevoProductoBase from "./modalNuevoProductoBase";
 
 type Props = {
   onClose: () => void;
@@ -22,6 +25,9 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
   const [factorCompra, setFactorCompra] = useState(1);
   const [requierePeso, setRequierePeso] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [productoBaseId, setProductoBaseId] = useState<number | null>(null);
+  const [productoBase, setProductoBase] = useState<ProductoBase[]>([]);
+  const [modalProductoBase, setModalProductoBase] = useState(false);
   const codigoRef = useRef<HTMLInputElement>(null);
   const nombreRef = useRef<HTMLInputElement>(null);
   const piezasRef = useRef<HTMLInputElement>(null);
@@ -92,6 +98,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
       .insert({
         codigo_barras,
         nombre,
+        producto_base_id: productoBaseId,
         usa_impuesto: impuesto !== null,
         impuesto,
         precio_venta: Number(precioVenta),
@@ -118,6 +125,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
         setUnidadCompra("");
         setUnidadStock("");
         setFactorCompra(1);
+        setProductoBaseId(null);
         setRequierePeso(false);
         codigoRef.current?.focus();
         setGuardando(false);
@@ -141,6 +149,19 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
       };
     }, []);
 
+    useEffect(() => {
+      const cargarProductosBase = async () => {
+        const { data } = await supabase
+          .from("productos_base")
+          .select("*")
+          .order("nombre");
+        if (data) {
+          setProductoBase(data);
+        }
+      };
+      cargarProductosBase();
+    }, [])
+
   const handleEnter = (
     e: React.KeyboardEvent,
     nextRef: React.RefObject<HTMLInputElement | HTMLSelectElement | HTMLButtonElement | null>
@@ -152,7 +173,7 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
   };
 
   return (
-    
+    <>
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
 
@@ -209,6 +230,37 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
               onChange={(e) => setNombre(e.target.value)}
               onKeyDown={(e) => handleEnter(e, piezasRef)}
             />
+          </div>
+
+          <div>
+            <label className="text-sm text-gray-600">Producto Base</label>
+            <div className="flex justify-between">
+              <Autocomplete
+                items={productoBase}
+                value={
+                  productoBase.find(
+                    p => p.id === productoBaseId
+                  ) ?? null
+                }
+                getLabel={(p) => p.nombre}
+                placeholder="Buscar producto base..."
+                onChange={(producto) =>
+                  setProductoBaseId(
+                    producto?.id ?? null
+                  )
+                }
+              />
+              <button
+                type="button"
+                onClick={() => setModalProductoBase(true)}
+                className="h-11 w-11 rounded-lg bg-blue-600 text-white hover:bg-blue-700 flex items-center justify-center cursor-pointer"
+              >
+                <Plus/>
+              </button>
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Opcional. Úsalo cuando este producto pertenezca a un producto base
+            </p>
           </div>
 
           {/* GRID */}
@@ -368,6 +420,20 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
       </div>
 
     </div>
+    {modalProductoBase && (
+        <ModalNuevoProductoBase
+          onClose={() => setModalProductoBase(false)}
+          onCreated={(nuevoProducto) => {
+            setProductoBase(prev => [
+              ...prev,
+              nuevoProducto
+            ].sort((a,b) => a.nombre.localeCompare(b.nombre)));
+            setProductoBaseId(nuevoProducto.id);
+            setModalProductoBase(false);
+          }}
+        />
+      )}
+    </>
     
   );
 }

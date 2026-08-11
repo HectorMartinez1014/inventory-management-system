@@ -3,4 +3,5 @@ export type Proveedor = {
     nombre: string;
     telefono: string;
     email: string;
+    created_at: string;
 } 

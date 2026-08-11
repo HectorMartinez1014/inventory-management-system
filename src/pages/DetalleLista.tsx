@@ -5,6 +5,7 @@ import type { ListaDetalle } from "../types";
 import ModalAgregarProductoLista from "../components/modalAgregarProductoLista";
 import ModalEditarCantidad from "../components/modalEditarCantidad";
 import ModalConfirmarEliminar from "../components/modalConfirmarEliminar";
+import { formatearCantidad } from "../utils/formatearCantidad";
 
 type ItemLista = ListaDetalle["detalle_lista"][number]
 
@@ -19,8 +20,8 @@ export default function DetalleLista() {
     const [mostrarModalEliminar, setMostrarModalEliminar] = useState(false);
     const [detalleEliminar, setDestalleEliminar] = useState<number | null>(null);
     const [detalleEditar, setDetalleEditar] = useState<number | null>(null);
-    const [nuevaCantidad, setNuevaCantidad] = useState(1);
     const [nombre, setNombre] = useState("");
+    
 
     const cargarLista = useCallback(async () => {
 
@@ -40,7 +41,9 @@ export default function DetalleLista() {
                         nombre,
                         codigo_barras,
                         requiere_peso,
-                        unidad_stock
+                        unidad_stock,
+                        unidad_compra,
+                        factor_compra
                     )
                 )    
             `)
@@ -134,19 +137,19 @@ export default function DetalleLista() {
         );
     }
 
-    const pendiente = lista.estado === "pendiente" || "surtiendo";
-
-    const unidades: Record<ItemLista["producto"]["unidad_stock"], string> = {
-        pieza: "pieza(s)",
-        caja: "caja(s)",
-        bulto: "bulto(s)",
-        rollo: "rollo(s)",
-        kg: "kg",
-    };
+    const pendiente = lista.estado === "pendiente" || lista.estado === "surtiendo";
 
     function obtenerTextoCantidad(item: ItemLista) {
-        return `${item.cantidad} ${unidades[item.producto.unidad_stock]}`;
+        return formatearCantidad(
+            item.cantidad,
+            item.producto.unidad_stock,
+            item.producto.unidad_compra,
+            item.producto.factor_compra
+        )
     }
+    const estadoPendiente = lista.estado === "pendiente";
+    const estadoSurtiendo = lista.estado === "surtiendo";
+    
 
     return (
         <div className="min-h-screen bg-gray-100 p-4 md:p-6">
@@ -168,12 +171,20 @@ export default function DetalleLista() {
                             </p>
                         </div>
                         <div className="flex gap-3">
-                            <span className={`px-4 py-2 rounded-full font-semibold ${
-                                pendiente
-                                    ? "bg-yellow-100 text-yellow-700"
-                                    : "bg-green-100 text-green-700" 
-                            }`}>
-                                {pendiente ? "Pendiente" : "Surtida"}
+                            <span
+                                className={`px-4 py-2 rounded-full font-semibold ${
+                                    estadoPendiente
+                                        ? "bg-yellow-100 text-yellow-700"
+                                        : estadoSurtiendo
+                                            ? "bg-blue-100 text-blue-700"
+                                            : "bg-green-100 text-green-700"
+                                }`}
+                            >
+                                {estadoPendiente
+                                    ? "Pendiente"
+                                    : estadoSurtiendo
+                                        ? "Surtiendo"
+                                        : "Surtida"}
                             </span>
                             <span className="px-4 py-2 rounded-full bg-blue-100 text-blue-700 font-semibold">
                                 {lista.creada_automaticamente
@@ -247,15 +258,15 @@ export default function DetalleLista() {
                                     
                                     <div 
                                         key={item.id}
-                                        className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 hover:shadow-md transition overflow-hidden"
+                                        className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 hover:shadow-md transition"
                                     >
-                                        <div className="p-5">
-                                            <div className="flex justify-between items-start gap-3">
+                                        
+                                            <div className="flex items-start gap-3">
                                                 <div className="flex-1 min-w-0">
-                                                    <h3 className="font-bold text-lg text-gray-800 break-all">
+                                                    <h3 className="font-bold text-lg text-gray-800 wrap-break-word">
                                                         {item.producto?.nombre}
                                                     </h3>
-                                                    <p className="text-sm text-gray-500 truncate">
+                                                    <p className="text-sm text-gray-500 truncate mt-1">
                                                         Código: {item.producto?.codigo_barras}
                                                     </p>
                                                 </div>
@@ -264,7 +275,7 @@ export default function DetalleLista() {
                                                     {obtenerTextoCantidad(item)}
                                                 </span>
                                             </div>
-                                        </div>
+                                     
                                         <div className="mt-4 items-center justify-center bg-blue-50 rounded-2xl py-6">
                                             <div className="text-center">
                                                 <p className="text-xs uppercase text-blue-500">
@@ -280,7 +291,7 @@ export default function DetalleLista() {
                                                     <button 
                                                         onClick={() => {
                                                             setDetalleEditar(item.id);
-                                                            setNuevaCantidad(item.cantidad);
+                                          
                                                             setMostrarModalCantidad(true)
                                                         }}
                                                         className="flex-1 bg-blue-500 hover:bg-blue-600 text-white rounded-xl py-2 font-medium cursor-pointer">
@@ -313,7 +324,11 @@ export default function DetalleLista() {
             />
             <ModalEditarCantidad
                 open={mostrarModalCantidad}
-                cantidadActual={nuevaCantidad}
+                item={
+                    lista.detalle_lista.find(
+                        (item) => item.id === detalleEditar
+                    ) ?? null
+                }
                 onClose={() => {
                     setMostrarModalCantidad(false);
                     setDetalleEditar(null);
@@ -333,7 +348,7 @@ export default function DetalleLista() {
                     );
                     if (error) {
                         console.error(error);
-                        return;
+                        throw error;
                     }
                     setMostrarModalCantidad(false);
                     setDetalleEditar(null);

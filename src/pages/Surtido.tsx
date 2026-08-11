@@ -2,11 +2,12 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import type { ProductoSurtido } from "../types/productoSurtido";
-import type { Sucursal } from "../types";
+import type { ProductoPresentacion, Sucursal } from "../types";
 import toast from "react-hot-toast";
 import { X, ListCheck, ArrowLeft, Check, SquareSlash, CircleX, TriangleAlert, Search, ListChecks } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import TarjetaProductoSurtido from "../components/tarjetaProductoSurtido";
+import ModalSeleccionPresentacion from "../components/modalSeleccionPresentacion";
 
 export default function Surtido() {
     const {id} = useParams();
@@ -23,6 +24,10 @@ export default function Surtido() {
     const productoRef = useRef<Map<number, HTMLDivElement>>(new Map());
     const footerRefs = useRef<HTMLDivElement>(null);
     const [userId, setUserId] = useState<string | null>(null);
+
+    const [modalSeleccionProducto, setModalSeleccionProducto] = useState<ProductoSurtido | null>(null);
+    const [presentaciones, setPresentaciones] = useState<ProductoPresentacion[]>([]);
+
 
     const completos = productos.filter(
         p => p.cantidad_surtida >= p.solicitado
@@ -295,6 +300,41 @@ export default function Surtido() {
         }
     }
 
+    const abrirSelectorProducto = async (producto: ProductoSurtido) => {
+        if(!producto.producto_base_id) return;
+        const { data, error } = await supabase
+            .from("vista_presentaciones")
+            .select("*")
+            .eq("producto_base_id", producto.producto_base_id)
+            .neq("id", producto.producto_id)
+            .order("nombre");
+        if (error) {
+            toast.error("No se pueden cargar las presentaciones");
+            return;
+        }
+        setPresentaciones(data as ProductoPresentacion[]);
+        setModalSeleccionProducto(producto)
+    }
+
+    const cambiarProducto = async (nuevoProducto: ProductoPresentacion) => {
+        if (!modalSeleccionProducto) return;
+        const { error } = await supabase
+            .from("detalle_lista")
+            .update({
+                producto_id: nuevoProducto.id,
+
+            })
+            .eq("id", modalSeleccionProducto.id);
+        if (error) {
+            toast.error("No se pudo cambiar la presentación");
+            return;
+        }
+        toast.success("Presentación cambiada");
+        setModalSeleccionProducto(null);
+        await obtenerProductos();
+    }
+    
+
     const actualizarCantidad = async (detalleId: number, cantidad: number) => {
         setProductos(prev =>
             prev.map(producto => 
@@ -432,6 +472,7 @@ export default function Surtido() {
                                     producto={producto}
                                     confirmando={confirmando}
                                     actualizarCantidad={actualizarCantidad}
+                                    onCambiarProducto={abrirSelectorProducto}
                                 />
                             </div>
                         ))}
@@ -454,6 +495,7 @@ export default function Surtido() {
                                             producto={producto}
                                             confirmando={confirmando}
                                             actualizarCantidad={actualizarCantidad}  
+                                            onCambiarProducto={abrirSelectorProducto}
                                         />
                                         </div>
                                     ))}
@@ -616,6 +658,13 @@ export default function Surtido() {
                     </div>
                 </div>
             )}
+            <ModalSeleccionPresentacion
+                abierto={!!modalSeleccionProducto}
+                productoActual={modalSeleccionProducto}
+                opciones={presentaciones}
+                onClose={() => setModalSeleccionProducto(null)}
+                onSeleccionar={cambiarProducto}
+            />
         </div>
     )
 }

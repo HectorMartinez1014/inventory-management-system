@@ -31,20 +31,22 @@ export default function ModalNuevaLista({abierto, onClose, onCreada} : Props) {
             toast.error("Selecciona una sucusrsal");
             return;
         }
-        const hoy = new Date().toLocaleDateString("en-CA");
+    
 
-        const { error } = await supabase
-            .from("listas")
-            .insert({
-                sucursal_id: sucursalSeleccionada,
-                fecha: hoy,
-                estado: "pendiente",
-                creada_automaticamente: false,
-            })
-            .select()
-            .single();
+        const { data, error } = await supabase.rpc(
+            "procesar_lista_dia",
+            {
+                p_sucursal_id: sucursalSeleccionada,
+                p_creada_automaticamente: false,
+            } 
+        );
         if (error) {
+            console.error(error);
             toast.error("No fue posible crear la lista");
+            return;
+        }
+        if (!data?.[0]?.creada) {
+            toast.error("Ya existe una lista creada para esa sucursal");
             return;
         }
         toast.success("Lista creada");

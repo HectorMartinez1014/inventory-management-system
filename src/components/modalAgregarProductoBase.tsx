@@ -117,7 +117,7 @@ export default function ModalAgregarProductoBase({productoBaseId, productoBaseNo
                 </div>
             </div>
             {mostrarConfirmacion && productoPendiente && (
-                <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-70">
+                <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-70 p-6">
                     <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
                         <div className="flex items-center gap-2">
                         <PackageCheck size={38} className="text-green-600"/>

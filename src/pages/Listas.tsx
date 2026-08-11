@@ -39,7 +39,7 @@ export default function Listas() {
     };
 
     const listasPendientes = listas.filter((l) => l.estado === "pendiente").length;
-    const listasSurtidas = listas.filter((l) => l.estado === "surtida").length; 
+    const listasSurtidas = listas.filter((l) => l.estado === "surtida").length;
     const listasSurtiendo = listas.filter((l) => l.estado === "surtiendo").length;
     const [filtro, setFiltro] = useState<"todas" | "pendiente" | "surtida" | "surtiendo">("todas");
     const [modalNuevaLista, setModalNuevaLista] = useState(false);
@@ -57,7 +57,7 @@ export default function Listas() {
         const { error } = await supabase
             .from("listas")
             .update({
-                estado:"surtiendo",
+                estado: "surtiendo",
                 surtido_iniciado_en: new Date().toISOString(),
                 surtido_iniciado_por: user.id
             })
@@ -82,7 +82,7 @@ export default function Listas() {
                 return total + 0.5;
             case "surtida":
                 return total + 1;
-            default: 
+            default:
                 return total;
         }
     }, 0);
@@ -95,6 +95,7 @@ export default function Listas() {
     const actualizarRef = useRef<
         ReturnType<typeof setTimeout> | null
     >(null);
+
 
     useEffect(() => {
         if (actualizarRef.current) {
@@ -189,14 +190,14 @@ export default function Listas() {
                         <p className="text-gray-500 mt-1">Control diario de faltantes y surtido de sucursales</p>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3">
-                        <button 
+                        <button
                             onClick={() => setModalNuevaLista(true)}
                             className="w-full sm:w-auto px-5 py-4 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer">
                             Nueva Lista
                         </button>
                         <button
                             className="w-full sm:w-auto px-5 py-4 rounded-2xl bg-orange-400 text-white hover:bg-orange-600 transition font-semibold shadow-lg cursor-pointer"
-                            onClick= {() => navigate(`../historialListas`)}
+                            onClick={() => navigate(`../historialListas`)}
                         >
                             Historial
                         </button>
@@ -207,22 +208,22 @@ export default function Listas() {
                         <p className="text-gray-500">Cargando listas...</p>
                     </div>
                 ) : (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-200">
-                        <p className="text-gray-500 text-sm">
-                            Listas pendientes
-                        </p>
-                        <h2 className="text-4xl font-bold text-yellow-600 mt-2">{listasPendientes}</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-200">
+                            <p className="text-gray-500 text-sm">
+                                Listas pendientes
+                            </p>
+                            <h2 className="text-4xl font-bold text-yellow-600 mt-2">{listasPendientes}</h2>
+                        </div>
+                        <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-200">
+                            <p className="text-gray-500 text-sm">Listas Surtidas</p>
+                            <h2 className="text-4xl font-bold text-green-600 mt-2">{listasSurtidas}</h2>
+                        </div>
+                        <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-200">
+                            <p className="text-gray-500 text-sm">Listas surtiendo</p>
+                            <h2 className="text-4xl font-bold text-blue-600 mt-2">{listasSurtiendo}</h2>
+                        </div>
                     </div>
-                    <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-200">
-                        <p className="text-gray-500 text-sm">Listas Surtidas</p>
-                        <h2 className="text-4xl font-bold text-green-600 mt-2">{listasSurtidas}</h2>
-                    </div>
-                    <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-200">
-                        <p className="text-gray-500 text-sm">Listas surtiendo</p>
-                        <h2 className="text-4xl font-bold text-blue-600 mt-2">{listasSurtiendo}</h2>
-                    </div>
-                </div>
                 )}
                 <div>
                     <div className="sm:flex items-center justify-between mb-4">
@@ -230,44 +231,40 @@ export default function Listas() {
                         <div className="flex overflow-x-auto whitespace-nowrap pb-2 gap-2">
                             <button
                                 onClick={() => setFiltro("pendiente")}
-                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${
-                                    filtro === "pendiente"
+                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${filtro === "pendiente"
                                         ? "bg-yellow-100 text-yellow-700"
                                         : "bg-gray-200 text-gray-700"
-                                }`}
+                                    }`}
                             >
                                 Pendientes
                             </button>
 
                             <button
                                 onClick={() => setFiltro("surtida")}
-                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${
-                                    filtro === "surtida"
+                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${filtro === "surtida"
                                         ? "bg-green-100 text-green-700"
                                         : "bg-gray-200 text-gray-700"
-                                }`}
+                                    }`}
                             >
                                 Surtidas
                             </button>
-                                
+
                             <button
                                 onClick={() => setFiltro("surtiendo")}
-                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${
-                                    filtro === "surtiendo"
+                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${filtro === "surtiendo"
                                         ? "bg-red-100 text-red-700"
-                                        : "bg-gray-200 text-gray-700" 
-                                }`}
+                                        : "bg-gray-200 text-gray-700"
+                                    }`}
                             >
-                                Surtiendo    
-                            </button>   
+                                Surtiendo
+                            </button>
 
                             <button
                                 onClick={() => setFiltro("todas")}
-                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${
-                                    filtro === "todas"
+                                className={`cursor-pointer px-4 py-2 rounded-xl text-sm font-medium transition ${filtro === "todas"
                                         ? "bg-blue-100 text-blue-700"
                                         : "bg-gray-200 text-gray-700"
-                                }`}
+                                    }`}
                             >
                                 Todas
                             </button>
@@ -305,9 +302,8 @@ export default function Listas() {
                                     className="bg-white rounded-3xl shadow-md border-gray-200 overflow-hidden hover:shadow-xl hover:-translate-y-1 transform transition-all duration-300"
                                 >
                                     <div
-                                        className={`h-2 w-full ${
-                                            pendiente ? "bg-yellow-500" : surtiendo  ? "bg-blue-500" : "bg-green-500" 
-                                        }`}
+                                        className={`h-2 w-full ${pendiente ? "bg-yellow-500" : surtiendo ? "bg-blue-500" : "bg-green-500"
+                                            }`}
                                     />
                                     <div className="p-6 space-y-5">
                                         <div className="flex items-start justify-between gap-3">
@@ -316,17 +312,17 @@ export default function Listas() {
                                                     {lista.sucursal?.nombre}
                                                 </h3>
                                                 <span className="text-xs px-2 py-1 bg-gray-100 rounded-full">
-                                                    #{String(lista.id).padStart(3,"0")}
+                                                    #{String(lista.id).padStart(3, "0")}
                                                 </span>
                                             </div>
                                             <span
-                                                    className={`px-3 py-1 rounded-full text-xs font-bold ${ pendiente
-                                                        ? "bg-yellow-100 text-yellow-700"
-                                                        : surtiendo
+                                                className={`px-3 py-1 rounded-full text-xs font-bold ${pendiente
+                                                    ? "bg-yellow-100 text-yellow-700"
+                                                    : surtiendo
                                                         ? "bg-blue-100 text-blue-700"
 
                                                         : "bg-green-100 text-green-700"
-                                                }`}
+                                                    }`}
                                             >
                                                 {pendiente ? "Pendiente" : surtiendo ? "Surtiendo" : "Surtida"}
                                             </span>
@@ -375,33 +371,39 @@ export default function Listas() {
                                             </div>
                                         </div>
                                         <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                                            <button 
-                                                className="flex-1 px-4 py-4 rounded-2xl bg-gray-100 hover:bg-gray-200 transition font-medium cursor-pointer"
-                                                onClick={() => {
-                                                    if (lista.estado === "pendiente") {
-                                                        void iniciarSurtido(lista.id);
-                                                        navigate(`/surtido/${lista.id}`);
-                                                    } else {
-                                                        navigate(`/surtido/${lista.id}`);
-                                                    }
-                                                }}
-                                            >
-                                                {lista.estado === "pendiente"
-                                                    ? "Iniciar surtido"
-                                                    : lista.estado === "surtiendo"
-                                                    ? "Continuar surtiendo"
-                                                    : "Ver surtido"
-                                                }
-                                            </button>                                                
-                                            <button 
-                                                onClick={() => navigate(`/listas/${lista.id}`)}
-                                                className={`flex-1 px-4 py-3 rounded-2xl text-white font-semibold transition shadow-lg cursor-pointer ${
-                                                pendiente || surtiendo
-                                                    ? "bg-blue-600 hover:bg-blue-700"
-                                                    : "bg-green-600 hover:bg-green-700"
-                                            }`}>
-                                                {pendiente || surtiendo ? "Capturar faltantes" : "Ver detalle"}
-                                            </button>
+                                            {lista.estado !== "surtida" ? (
+                                                <>
+                                                    <button
+                                                        className="flex-1 px-4 py-4 rounded-2xl bg-gray-100 hover:bg-gray-200 transition font-medium cursor-pointer"
+                                                        onClick={() => {
+                                                            if (lista.estado === "pendiente") {
+                                                                void iniciarSurtido(lista.id);
+
+                                                            } else {
+                                                                navigate(`/surtido/${lista.id}`);
+                                                            }
+                                                        }}
+                                                    >
+                                                        {lista.estado === "pendiente"
+                                                            ? "Iniciar surtido"
+                                                            : "Continuar surtiendo"
+                                                        }
+                                                    </button>
+                                                    <button
+                                                        onClick={() => navigate(`/listas/${lista.id}`)}
+                                                        className="flex-1 px-4 py-3 rounded-2xl text-white font-semibold transition shadow-lg cursor-pointer bg-blue-600 hover:bg-blue-700"
+                                                    >
+                                                        Capturar faltantes
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <button
+                                                    onClick={() => navigate(`/detalleListaHist/${lista.id}`)}
+                                                    className="w-full px-4 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-semibold transition shadow-lg cursor-pointer"
+                                                >
+                                                    Ver detalle de lista
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>

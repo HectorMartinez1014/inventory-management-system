@@ -9,3 +9,5 @@ export * from "./sucursal";
 export * from "./listaDetalle";
 export * from "./productoBusqueda";
 export * from "./productoBase";
+export * from "./ProductoPresentacion";
+export * from "./itemLista";

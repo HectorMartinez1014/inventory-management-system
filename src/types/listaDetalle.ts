@@ -17,7 +17,9 @@ export interface ListaDetalle {
             nombre: string;
             codigo_barras: string;
             requiere_peso: boolean;
-            unidad_stock: "pieza" | "rollo" | "kg" | "caja" | "bulto"
+            unidad_stock: "pieza" | "rollo" | "kg" | "caja" | "bulto";
+            unidad_compra: string;
+            factor_compra: number;
         };
     }[];
 }

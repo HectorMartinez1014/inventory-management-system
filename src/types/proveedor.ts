@@ -4,4 +4,5 @@ export type Proveedor = {
     telefono: string;
     email: string;
     created_at: string;
+    activo: boolean;
 } 

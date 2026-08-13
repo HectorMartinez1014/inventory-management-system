@@ -213,7 +213,8 @@ export default function Compras() {
         const obtenerProveedores = async () => {
             const { data, error } = await supabase
                 .from("proveedores")
-                .select("*");
+                .select("*")
+                .eq("activo", true);
 
             if (error) {
                 toast.error("Error al cargar proveedores");

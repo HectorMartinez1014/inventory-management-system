@@ -11,4 +11,5 @@ export * from "./productoBusqueda";
 export * from "./productoBase";
 export * from "./ProductoPresentacion";
 export * from "./itemLista";
-export * from "./precioProveedor"
+export * from "./precioProveedor";
+export * from "./compra";

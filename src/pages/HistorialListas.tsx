@@ -384,7 +384,7 @@ export default function HistorialListas() {
                                             </div>
                                             <div className="flex flex-col sm:flex-row gap-3 pt-2">
                                                 <button
-                                                    onClick={() => navigate(`/detalleListaHist/${lista.id}`)}
+                                                    onClick={() => navigate(`/listas/historialListas/detalleListaHist/${lista.id}`)}
                                                     className="w-full flex items-center justify-center  gap-2 rounded-2xl bg-blue-600 hover:bg-blue-700 hover:shadow-lg active:scale-[0.98] cursor-pointer py-3 font-semibold text-white transition">
                                                     <Eye size={18} />
                                                     Ver detalle

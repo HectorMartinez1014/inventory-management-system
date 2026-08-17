@@ -3,7 +3,8 @@ import type { ItemCompra, Producto, Proveedor, PreciosProveedor } from "../types
 import { useEffect, useState, useRef } from "react"
 import toast from "react-hot-toast";
 import ModalProducto from "../components/modalProducto";
-import { Pencil, Trash2, StickyNote, Laptop } from "lucide-react";
+import { Pencil, Trash2, StickyNote, Laptop, History } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export default function Compras() {
     const [items, setItems] = useState<ItemCompra[]>([]);
@@ -26,6 +27,7 @@ export default function Compras() {
     const [folio, setFolio] = useState("");
     const [observaciones, setObservaciones] = useState("");
     const [mostrarObservaciones, setMostrarObservaciones] = useState(false);
+    const navigate = useNavigate();
 
     const abrirModal = async (producto: Producto) => {
         if (!proveedorId) {
@@ -302,11 +304,39 @@ export default function Compras() {
                     <p className="text-gray-500">
                         El registro de compras está diseñado para utilizarse en computadoras para una mejor experiencia.
                     </p>
+                    <div className="flex justify-center mt-5">
+                        <button
+                            type="button"
+                            onClick={() => navigate("/compras/historial")}
+                            className="flex items-center gap-2 rounded-xl border border-gray-200 text-base bg-white px-6 py-4.5 font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer"
+                        >
+                            <History size={22}/>
+                            Historial de compras
+                        </button>
+                    </div>
                 </div>
             </div>
             <div className="hidden h-[calc(100vh-48px)] md:flex flex-col overflow-hidden">
                 <div className="p-4 flex flex-col h-full gap-4 overflow-hidden pb-10">
                     <div className="bg-white p-4 rounded-2xl shadow-md space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h1 className="text-lg font-bold text-gray-900">
+                                    Registrar compra
+                                </h1>
+                                <p className="text-sm text-gray-500">
+                                    Agrega los productos de la compra
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => navigate("/compras/historial")}
+                                className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer"
+                            >
+                                <History size={17}/>
+                                Historial de compras
+                            </button>
+                        </div>
                         <div className="flex gap-4 items-end">
                             <div className="relative flex gap-2 flex-1">
                                 <input

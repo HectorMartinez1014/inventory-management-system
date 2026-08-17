@@ -197,7 +197,7 @@ export default function Listas() {
                         </button>
                         <button
                             className="w-full sm:w-auto px-5 py-4 rounded-2xl bg-orange-400 text-white hover:bg-orange-600 transition font-semibold shadow-lg cursor-pointer"
-                            onClick={() => navigate(`../historialListas`)}
+                            onClick={() => navigate(`../listas/historialListas`)}
                         >
                             Historial
                         </button>
@@ -398,7 +398,7 @@ export default function Listas() {
                                                 </>
                                             ) : (
                                                 <button
-                                                    onClick={() => navigate(`/detalleListaHist/${lista.id}`)}
+                                                    onClick={() => navigate(`/listas/historialListas/detalleListaHist/${lista.id}`)}
                                                     className="w-full px-4 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-semibold transition shadow-lg cursor-pointer"
                                                 >
                                                     Ver detalle de lista

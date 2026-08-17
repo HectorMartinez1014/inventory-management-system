@@ -132,7 +132,7 @@ export default function DetalleListaHist() {
             <div className="max-w-7xl mx-auto space-y-4">
                 <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-5">
                     <button
-                        onClick={(() => navigate("/historialListas"))}
+                        onClick={(() => navigate("../listas/historialListas"))}
                         className="flex items-center gap-2 text-gray-500 hover:text-blue-600 transition mb-5 cursor-pointer"
                     >
                         <ArrowLeft /> Volver

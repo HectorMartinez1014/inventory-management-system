@@ -1,0 +1,311 @@
+import { useEffect, useState } from "react"
+import { X, Package, History, Truck } from "lucide-react"
+import toast from "react-hot-toast"
+import { supabase } from "../lib/supabase"
+import type { DetalleInventario } from "../types/detalleInventario"
+
+type Props = {
+    open: boolean;
+    productoId: number | null;
+    onClose: () => void;
+}
+
+export default function ModalDetalleInventario({ open, productoId, onClose }: Props) {
+    const [producto, setProducto] = useState<DetalleInventario | null>(null);
+    const [cargando, setCargando] = useState(false);
+
+    useEffect(() => {
+        if (!open || productoId === null) {
+            setProducto(null);
+            return;
+        }
+
+        const cargarDetalle = async () => {
+            setCargando(true);
+
+            const [
+                { data: productoData, error: productoError },
+                { data: proveedoresData, error: proveedoresError },
+                { data: movimientosData, error: movimientosError },
+            ] = await Promise.all([
+                supabase
+                    .from("stock_bodega")
+                    .select("*")
+                    .eq("id", productoId)
+                    .single(),
+
+                supabase
+                    .from("precios_producto")
+                    .select(`
+                        proveedor_id,
+                        precio,
+                        created_at,
+                        proveedores (
+                            nombre
+                        )    
+                    `)
+                    .eq("producto_id", productoId)
+                    .order("created_at", { ascending: false }),
+
+                supabase
+                    .from("movimientos_inventario")
+                    .select(`
+                        id,
+                        tipo,
+                        origen,
+                        cantidad,
+                        created_at,
+                        usuario: usuarios(
+                            nombre
+                        )    
+                    `)
+                    .eq("producto_id", productoId)
+                    .eq("sucursal_id", 1)
+                    .order("created_at", { ascending: false })
+                    .limit(10),
+            ]);
+            if (productoError) {
+                console.error("Error al cargar el producto", productoError);
+                toast.error("Error al cargar producto")
+                setProducto(null);
+                setCargando(false);
+                return;
+            }
+            if (proveedoresError) {
+                console.error("Error al cargar proveedores: ", proveedoresError);
+            }
+            if (movimientosError) {
+                console.error("Error al cargar movimientos");
+            }
+
+            const proveedoresUnicos = new Map<
+                number,
+                {
+                    proveedor_id: number;
+                    nombre: string;
+                    precio: number | null;
+                    fecha_precio: string | null;
+                }
+            >();
+
+            for (const p of proveedoresData ?? []) {
+                const proveedor = Array.isArray(p.proveedores)
+                    ? p.proveedores[0]
+                    : p.proveedores;
+
+                if (!proveedoresUnicos.has(p.proveedor_id)) {
+                    proveedoresUnicos.set(p.proveedor_id, {
+                        proveedor_id: p.proveedor_id,
+                        nombre: proveedor?.nombre ?? "Sin proveedor",
+                        precio: p.precio,
+                        fecha_precio: p.created_at,
+                    });
+                }
+            }
+
+            setProducto({
+                ...productoData,
+
+                proveedores: Array.from(proveedoresUnicos.values()),
+
+                movimientos: (movimientosData ?? []).map((m) => {
+                    const usuario = Array.isArray(m.usuario)
+                        ? m.usuario[0]
+                        : m.usuario;
+
+                    return {
+                        id: m.id,
+                        tipo: m.tipo,
+                        origen: m.origen,
+                        cantidad: m.cantidad,
+                        created_at: m.created_at,
+                        usuario: usuario?.nombre
+                            ? { nombre: usuario.nombre }
+                            : null,
+                    };
+                }),
+            } as DetalleInventario);
+            setCargando(false);
+        };
+        void cargarDetalle();
+    }, [open, productoId]);
+
+    if (!open) return null;
+
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <div className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-xl">
+                <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+                    <div>
+                        <h2 className="text-lg font-bold text-gray-900">
+                            Detalle del producto
+                        </h2>
+                        {producto && (
+                            <p className="mt-0.5 text-sm text-gray-500">
+                                {producto.nombre}
+                            </p>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                    >
+                        <X size={20} />
+                    </button>
+                </div>
+                <div className="max-h-[calc(90vh-73px)] overflow-y-auto p-5">
+                    {cargando ? (
+                        <div className="flex items-center justify-center py-12">
+                            <p className="text-sm text-gray-500">
+                                Cargando detalle
+                            </p>
+                        </div>
+                    ) : !producto ? (
+                        <div className="flex items-center justify-center py-12">
+                            <p className="text-sm text-gray-500">
+                                No se encontró el producto
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="space-y-5">
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                <div className="rounded-xl bg-gray-50 p-4">
+                                    <Package size={19} className="mb-2 text-gray-500" />
+                                    <p className="text-xs text-gray-500">
+                                        Stock actual
+                                    </p>
+                                    <p className="mt-1 text-xl font-bold text-gray-900">
+                                        {producto.stock_actual}
+                                    </p>
+                                </div>
+                                <div className="rounded-xl bg-gray-50 p-4">
+                                    <p className="text-xs text-gray-500">
+                                        Stock mínimo
+                                    </p>
+                                    <p className="mt-1 text-xl font-bold text-gray-900">
+                                        {producto.stock_minimo}
+                                    </p>
+                                </div>
+                                <div className="rounded-xl bg-gray-50 p-4">
+                                    <p className="text-xs text-gray-500">
+                                        Stock objetivo
+                                    </p>
+                                    <p className="mt-1 text-xl font-bold text-gray-900">
+                                        {producto.stock_objetivo}
+                                    </p>
+                                </div>
+                                <div className="rounded-xl bg-gray-50 p-4">
+                                    <p className="text-xs text-gray-500">
+                                        Unidad
+                                    </p>
+                                    <p className="mt-1 text-xl font-bold capitalize text-gray-900">
+                                        {producto.unidad_stock}
+                                    </p>
+                                </div>
+                            </div>
+                            <section>
+                                <div className="mb-3 flex items-center gap-2">
+                                    <Truck size={19} className="text-gray-500" />
+                                    <h3 className="font-semibold text-gray-900">
+                                        Proveedores
+                                    </h3>
+                                </div>
+                                <div className="rounded-xl border border-gray-200">
+                                    {producto.proveedores.length === 0 ? (
+                                        <p className="p-4 text-sm text-gray-500">
+                                            No hay proveedores registrados para este producto.
+                                        </p>
+                                    ) : (
+                                        producto.proveedores.map((proveedor) => (
+                                            <div
+                                                key={proveedor.proveedor_id}
+                                                className="flex items-center justify-between border-b border-gray-100 p-4 last:border-b-0"
+                                            >
+                                                <div>
+                                                    <p className="font-medium text-gray-900">
+                                                        {proveedor.nombre}
+                                                    </p>
+                                                    {proveedor.fecha_precio && (
+                                                        <p className="mt-0.5 text-xs text-gray-500">
+                                                            Actualizado:{" "}
+                                                            {new Date(
+                                                                proveedor.fecha_precio
+                                                            ).toLocaleDateString(
+                                                                "es-MX"
+                                                            )}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <p className="font-semibold text-gray-900">
+                                                    {proveedor.precio !== null
+                                                        ? `$${proveedor.precio.toLocaleString(
+                                                            "es-MX",
+                                                            {
+                                                                minimumFractionDigits: 2,
+                                                            }
+                                                        )}`
+                                                        : "Sin precio"
+                                                    }
+                                                </p>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </section>
+                            <section>
+                                <div className="mb-3 flex items-center gap-2">
+                                    <History size={19} className="text-gray-500" />
+                                    <h3 className="font-semibold text-gray-900">
+                                        Últimos movimientos
+                                    </h3>
+                                </div>
+                                <div className="rounded-xl border border-gray-200">
+                                    {producto.movimientos.length === 0 ? (
+                                        <p className="p-4 text-sm text-gray-500">
+                                            No hay movimientos registrados.
+                                        </p>
+                                    ) : (
+                                        producto.movimientos.map((movimiento) => (
+                                            <div
+                                                key={movimiento.id}
+                                                className="flex items-center justify-between border-b border-gray-100 p-4 last:border-b-0"
+                                            >
+                                                <div>
+                                                    <p className="font-medium capitalize text-gray-900">
+                                                        {movimiento.tipo}
+                                                    </p>
+                                                    <p className="text-xs text-gray-500">
+                                                        {movimiento.origen}
+                                                    </p>
+                                                </div>
+                                                <div className="text-right">
+                                                    <p className="font-semibold text-gray-900">
+                                                        {movimiento.tipo ===
+                                                            "salida"
+                                                            ? "-"
+                                                            : "+"
+                                                        }
+                                                        {movimiento.cantidad}
+                                                    </p>
+                                                    <p className="text-xs text-gray-500">
+                                                        {new Date(
+                                                            movimiento.created_at
+                                                        ).toLocaleDateString(
+                                                            "es-MX"
+                                                        )}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </section>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}

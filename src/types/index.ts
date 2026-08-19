@@ -13,3 +13,4 @@ export * from "./ProductoPresentacion";
 export * from "./itemLista";
 export * from "./precioProveedor";
 export * from "./compra";
+export * from "./stockBodega";

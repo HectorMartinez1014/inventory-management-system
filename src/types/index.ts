@@ -14,3 +14,4 @@ export * from "./itemLista";
 export * from "./precioProveedor";
 export * from "./compra";
 export * from "./stockBodega";
+export * from "./historialMovimiento";

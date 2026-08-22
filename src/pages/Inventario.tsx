@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Search, Package, AlertTriangle, XCircle, Eye } from "lucide-react";
+import { Search, Package, AlertTriangle, XCircle, Eye, History } from "lucide-react";
 import toast from "react-hot-toast";
 import { supabase } from "../lib/supabase";
 import type { StockBodega } from "../types";
 import ModalDetalleInventario from "../components/modalDetalleInventario";
+import ModalAjusteInventario from "../components/modalAjusteInventario";
+import ModalHistorialMovimientos from "../components/modalHistorialMovimientos";
 
 export default function Inventario() {
     const [productos, setProductos] = useState<StockBodega[]>([]);
@@ -12,6 +14,8 @@ export default function Inventario() {
     const [filtroEstado, setFiltroEstado] = useState<"todos" | "normal" | "bajo" | "agotado">("todos");
     const [productoSeleccionado, setProductoSeleccionado] = useState<number | null>(null);
     const [modalDetalle, setModalDetalle] = useState(false);
+    const [productoAjuste, setProductoAjuste] = useState<StockBodega | null>(null);
+    const [historialOpen, setHistorialOpen] = useState(false);
 
     const abrirDetalle = (productoId: number) => {
         setProductoSeleccionado(productoId);
@@ -88,13 +92,23 @@ export default function Inventario() {
         <div className="min-h-[calc(100vh-48px)] p-4 ">
             <div className="flex flex-col gap-4">
                 <div className="rounded-2xl bg-white p-5 shadow-md">
-                    <div>
-                        <h1 className="text-xl font-bold text-gray-900">
-                            Inventario
-                        </h1>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Control de existencias de la bodega
-                        </p>
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h1 className="text-xl font-bold text-gray-900">
+                                Inventario
+                            </h1>
+                            <p className="mt-1 text-sm text-gray-500">
+                                Control de existencias de la bodega
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setHistorialOpen(true)}
+                            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                        >
+                            <History size={18}/>
+                            Historial
+                        </button>
                     </div>
                 </div>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -239,6 +253,9 @@ export default function Inventario() {
                                         <th className="px-5 py-3 text-center font-medium text-gray-500">
                                             Detalle
                                         </th>
+                                        <th className="px-5 py-3 text-center font-medium text-gray-500">
+                                            Acciones
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
@@ -304,6 +321,15 @@ export default function Inventario() {
                                                         <Eye size={17}/>
                                                     </button>
                                                 </td>
+                                                <td className="px-5 py-4 text-center">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setProductoAjuste(producto)}
+                                                        className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer"
+                                                    >
+                                                        Ajustar
+                                                    </button>
+                                                </td>
                                             </tr>
                                         )
                                     })}
@@ -320,6 +346,18 @@ export default function Inventario() {
                     setModalDetalle(false);
                     setProductoSeleccionado(null);
                 }}
+            />
+            <ModalAjusteInventario
+                open={productoAjuste !== null}
+                producto={productoAjuste}
+                onClose={() => setProductoAjuste(null)}
+                onSave={() => {
+                    void cargarInventario();
+                }}
+            />
+            <ModalHistorialMovimientos
+                open={historialOpen}
+                onClose={() => setHistorialOpen(false)}
             />
         </div>
     );

@@ -54,6 +54,8 @@ export default function ModalDetalleInventario({ open, productoId, onClose }: Pr
                         tipo,
                         origen,
                         cantidad,
+                        signo_ajuste,
+                        observaciones,
                         created_at,
                         usuario: usuarios(
                             nombre
@@ -118,6 +120,8 @@ export default function ModalDetalleInventario({ open, productoId, onClose }: Pr
                         tipo: m.tipo,
                         origen: m.origen,
                         cantidad: m.cantidad,
+                        signo_ajuste: m.signo_ajuste,
+                        observaciones: m.observaciones,
                         created_at: m.created_at,
                         usuario: usuario?.nombre
                             ? { nombre: usuario.nombre }
@@ -267,38 +271,69 @@ export default function ModalDetalleInventario({ open, productoId, onClose }: Pr
                                             No hay movimientos registrados.
                                         </p>
                                     ) : (
-                                        producto.movimientos.map((movimiento) => (
-                                            <div
-                                                key={movimiento.id}
-                                                className="flex items-center justify-between border-b border-gray-100 p-4 last:border-b-0"
-                                            >
-                                                <div>
-                                                    <p className="font-medium capitalize text-gray-900">
-                                                        {movimiento.tipo}
-                                                    </p>
-                                                    <p className="text-xs text-gray-500">
-                                                        {movimiento.origen}
-                                                    </p>
-                                                </div>
-                                                <div className="text-right">
-                                                    <p className="font-semibold text-gray-900">
-                                                        {movimiento.tipo ===
-                                                            "salida"
-                                                            ? "-"
-                                                            : "+"
-                                                        }
-                                                        {movimiento.cantidad}
-                                                    </p>
-                                                    <p className="text-xs text-gray-500">
-                                                        {new Date(
-                                                            movimiento.created_at
-                                                        ).toLocaleDateString(
-                                                            "es-MX"
+                                        producto.movimientos.map((movimiento) => {
+
+                                            const esNegativo =
+                                                movimiento.tipo === "salida" ||
+                                                (
+                                                    movimiento.tipo === "ajuste" &&
+                                                    movimiento.signo_ajuste === -1
+                                                );
+
+                                            const signo = esNegativo ? "-" : "+";
+
+                                            const titulo =
+                                                movimiento.tipo === "entrada"
+                                                    ? "Entrada de inventario"
+                                                    : movimiento.tipo === "salida"
+                                                        ? "Salida de inventario"
+                                                        : "Ajuste de inventario";
+
+                                            return (
+
+
+                                                <div
+                                                    key={movimiento.id}
+                                                    className="flex items-center justify-between border-b border-gray-100 p-4 last:border-b-0"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <p className="font-medium text-gray-900">
+                                                            {titulo}
+                                                        </p>
+                                                        <p className="mt-0.5 text-xs captitalize text-gray-500">
+                                                            Origen: {movimiento.origen}
+                                                        </p>
+                                                        {movimiento.observaciones && (
+                                                            <p className="mt-1 text-xs text-gray-500">
+                                                                {movimiento.observaciones}
+                                                            </p>
                                                         )}
-                                                    </p>
+                                                    
+                                                        {movimiento.usuario && (
+                                                            <p className="mt-1 text-xs text-gray-400">
+                                                                Por: {movimiento.usuario.nombre}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    <div className="ml-4 shrink-0 text-right">
+                                                        <p className="font-semibold text-gray-900">
+                                                            {signo}
+                                                            {movimiento.cantidad}
+                                                        </p>
+                                                        <p className="mt-1 text-xs text-gray-500">
+                                                            {new Date(
+                                                                movimiento.created_at
+                                                            ).toLocaleDateString("es-MX", {
+                                                                day: "2-digit",
+                                                                month: "short",
+                                                                year: "numeric",
+                                                            })}
+                                                        </p>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        ))
+                                            )
+
+                                        })
                                     )}
                                 </div>
                             </section>

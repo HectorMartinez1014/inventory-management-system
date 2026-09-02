@@ -13,7 +13,8 @@ import DetalleLista from "./pages/DetalleLista"
 import Surtido from "./pages/Surtido";
 import HistorialListas from "./pages/HistorialListas";
 import DetalleListaHist from "./pages/DetalleListaHist";
-import HistorialCompras from "./pages/historialCompras";
+import HistorialCompras from "./pages/HistorialCompras";
+import ListasCompras from "./pages/ListasCompra";
 
 function App() {
     return (
@@ -47,6 +48,7 @@ function App() {
                     <Route path="/listas/historialListas" element={<HistorialListas/>}/>
                     <Route path="/listas/historialListas/detalleListaHist/:id" element={<DetalleListaHist/>}/>
                     <Route path="/compras/historial" element={<HistorialCompras/>}></Route>
+                    <Route path="/listas-compra" element={<ListasCompras/>}></Route>
                   </Routes>
                 </Layout>
               }

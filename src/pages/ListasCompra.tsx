@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { supabase } from "../lib/supabase";
 import type { PropuestaCompra } from "../types";
 import ModalAgregarProductoListaCompra from "../components/modalAgregarProductoListaCompra";
+import ModalConfirmarListaCompra from "../components/modalConfirmarListaCompra";
 
 type ProductoListaCompra = PropuestaCompra & {
     cantidad: number;
@@ -24,6 +25,7 @@ export default function ListasCompras() {
     const [proveedorSeleccionado, setProveedorSeleccionado] = useState<number | null>(null);
     const [tipoLista, setTipoLista] = useState<TipoLista>("general");
     const [propuesta, setPropuesta] = useState<ProductoListaCompra[]>([]);
+    const [modalConfirmarLista, setModalConfirmarLista] = useState(false);
     const [listas, setListas] = useState<Record<string, ListaCompra>>({
         general: {
             productos: [],
@@ -98,6 +100,50 @@ export default function ListasCompras() {
         }
         return listas[clave]?.productos ?? [];
     })();
+
+    const generarListaCompra = async () => {
+        if (productoListaActual.length === 0) {
+            toast.error("No hay productos en la lista");
+            return;
+        }
+        if (tipoLista === "proveedor" && proveedorSeleccionado === null) {
+            toast.error("Selecciona un proveedor");
+            return;
+        }
+
+        const productos = productoListaActual.map((producto) => ({
+            producto_id: producto.producto_id,
+            nombre: producto.nombre,
+            cantidad: producto.cantidad,
+            unidad_compra: producto.unidad_compra ?? producto.unidad_stock,
+            precio_unitario: producto.precio_ultimo,
+        }));
+
+        const { data, error } = await supabase.rpc(
+            "generar_lista_compra",
+            {
+                p_tipo_lista: tipoLista,
+                p_proveedor_id: proveedorSeleccionado,
+                p_productos: productos,
+            }
+        );
+
+        if (error) {
+            console.error("Error al generar la lista:", error);
+            toast.error("Error al generar la lista");
+            return;
+        }
+        console.log("lista generado:", data);
+        const clave = obtenerClaveLista();
+        if (clave) {
+            setListas((actuales) => ({
+                ...actuales,
+                [clave]: { productos: [] },
+            }));
+        }
+        toast.success("Lista de compra generada");
+        setModalConfirmarLista(false);
+    }
 
     useEffect(() => {
         void cargarPropuesta();
@@ -365,6 +411,7 @@ export default function ListasCompras() {
                                 productoListaActual.length === 0 ||
                                 (tipoLista === "proveedor" && proveedorSeleccionado === null)
                             }
+                            onClick={() => setModalConfirmarLista(true)}
                             className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <FileCheck size={18}/>
@@ -533,6 +580,21 @@ export default function ListasCompras() {
                 tipoLista={tipoLista}
                 proveedorId={proveedorSeleccionado}
                 onAgregar={agregarProductoLista}
+            />
+            <ModalConfirmarListaCompra 
+                open={modalConfirmarLista}
+                onClose={() => setModalConfirmarLista(false)}
+                productos={productoListaActual}
+                nombreLista={
+                    tipoLista === "general"
+                        ? "General"
+                        : proveedores.find(
+                            (proveedor) => 
+                                proveedor.id === proveedorSeleccionado
+                        )?.nombre ?? "Proveedor"
+                }
+                costoEstimado={costoEstimado}
+                onConfirm={generarListaCompra}
             />
         </div>
     )

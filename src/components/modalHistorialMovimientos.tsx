@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { X, History, ArrowDownToLine, ArrowUpFromLine, Search, ArrowDown, ArrowUp, Package } from "lucide-react"
+import { X, History, ArrowDownToLine, ArrowUpFromLine, Search, Package } from "lucide-react"
 import toast from "react-hot-toast"
 import { supabase } from "../lib/supabase"
 import type { HistorialMovimiento } from "../types/historialMovimiento"
@@ -345,18 +345,18 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
             <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100">
-                            <History size={20} className="text-gray-600" />
-                        </div>
-                        <div>
-                            <h2 className="text-lg font-bold text-gray-900">
+                    <div className="min-w-0">
+                        
+                            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                                Inventario
+                            </p>
+                            <h2 className="mt-1 truncate text-lg font-bold text-gray-900">
                                 Historial de movimientos
                             </h2>
-                            <p className="text-sm text-gray-500">
-                                Entradas, salidas y ajustes de inventario
+                            <p className="mt-0.5 text-sm text-gray-500">
+                                Entradas, salidas y ajustes registrados
                             </p>
-                        </div>
+                        
                     </div>
                     <button
                         type="button"
@@ -403,10 +403,10 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("todos")}
-                                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "todos"
-                                        ? "bg-blue-600 text-white"
-                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200" 
+                                        ? "border-blue-200 bg-blue-50 text-blue-700"
+                                        : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                                 }`}
                             >
                                 Todo
@@ -414,10 +414,10 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("hoy")}
-                                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "hoy"
-                                        ? "bg-blue-600 text-white"
-                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200" 
+                                        ? "border-blue-200 bg-blue-50 text-blue-700"
+                                        : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50" 
                                 }`}
                             >
                                 Hoy
@@ -425,10 +425,10 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("ayer")}
-                                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "ayer"
-                                        ? "bg-blue-600 text-white"
-                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200" 
+                                        ? "border-blue-200 bg-blue-50 text-blue-700"
+                                        : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50" 
                                 }`}
                             >
                                 Ayer
@@ -436,10 +436,10 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("semana")}
-                                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "semana"
-                                        ? "bg-blue-600 text-white"
-                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200" 
+                                        ? "border-blue-200 bg-blue-50 text-blue-700"
+                                        : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                                 }`}
                             >
                                 Esta semana
@@ -447,10 +447,10 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("mes")}
-                                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "mes"
-                                        ? "bg-blue-600 text-white"
-                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200" 
+                                        ? "border-blue-200 bg-blue-50 text-blue-700"
+                                        : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                                 }`}
                             >
                                 Este mes
@@ -458,13 +458,13 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("personalizado")}
-                                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "personalizado"
-                                        ? "bg-blue-600 text-white"
-                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200" 
+                                        ? "border-blue-200 bg-blue-50 text-blue-700"
+                                        : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                                 }`}
                             >
-                                Persolalizado
+                                Personalizado
                             </button>
 
                             {filtroFecha === "personalizado" && (
@@ -523,8 +523,8 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                                         {resumen.total}
                                     </p>
                                 </div>
-                                <div className="rounded-lg bg-gray-100 p-2">
-                                    <History size={18} className="text-gray-600"/>
+                                <div className="rounded-lg bg-blue-50 p-2">
+                                    <History size={18} className="text-blue-600" />
                                 </div>
                             </div>
                         </div>
@@ -539,8 +539,8 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                                         {resumen.entradas}
                                     </p>
                                 </div>
-                                <div className="rounded-lg bg-gray-100 p-2">
-                                    <ArrowDown size={18} className="text-gray-600"/>
+                                <div className="rounded-lg bg-emerald-50 p-2">
+                                    <ArrowDownToLine size={18} className="text-emerald-600" />
                                 </div>
                             </div>    
                         </div>
@@ -554,8 +554,8 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                                         {resumen.salidas}
                                     </p>
                                 </div>
-                                <div className="rounded-lg bg-gray-100 p-2">
-                                    <ArrowUp size={18} className="text-gray-600"/>
+                                <div className="rounded-lg bg-red-50 p-2">
+                                    <ArrowUpFromLine size={18} className="text-red-600" />
                                 </div>
                             </div>
                         </div>
@@ -570,7 +570,7 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                                     </p>
                                 </div>
                                 <div className="rounded-lg bg-gray-100 p-2">
-                                    <Package size={18} className="text-gray-600"/>
+                                    <Package size={18} className="text-gray-600" />
                                 </div>
                             </div>
                         </div>
@@ -591,128 +591,241 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             </p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead className="sticky top-0 border-b border-gray-200 bg-gray-50">
-                                    <tr>
-                                        <th className="px-5 py-3  text-left font-medium text-gray-500">
-                                            Fecha
-                                        </th>
-                                        <th className="px-5 py-3  text-left font-medium text-gray-500">
-                                            Producto
-                                        </th>
-                                        <th className="px-5 py-3  text-left font-medium text-gray-500">
-                                            Movimiento
-                                        </th>
-                                        <th className="px-5 py-3  text-left font-medium text-gray-500">
-                                            Origen
-                                        </th>
-                                        <th className="px-5 py-3  text-right font-medium text-gray-500">
-                                            Cantidad
-                                        </th>
-                                        <th className="px-5 py-3  text-right font-medium text-gray-500">
-                                            Usuario
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100">
+                        <>
+                            <div className="hidden overflow-x-auto md:block">
+                                <table className="w-full text-sm">
+                                    <thead className="sticky top-0 border-b border-gray-200 bg-gray-50">
+                                        <tr>
+                                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Fecha
+                                            </th>
+                                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Producto
+                                            </th>
+                                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Movimiento
+                                            </th>
+                                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Origen
+                                            </th>
+                                            <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Cantidad
+                                            </th>
+                                            <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Usuario
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                        {movimientos.map((movimiento) => {
+                                            const esSalida = movimiento.tipo === "salida" ||
+                                                (
+                                                    movimiento.tipo === "ajuste" &&
+                                                    movimiento.signo_ajuste === -1
+                                                );
+
+                                                const colorMovimiento = esSalida
+                                                    ? "bg-red-50 text-red-700"
+                                                    : "bg-emerald-50 text-emerald-700";
+
+                                            return (
+                                                <tr
+                                                    key={movimiento.id}
+                                                    className="transition hover:bg-gray-50"
+                                                >
+                                                    <td className="whitespace-nowrap px-5 py-4 text-gray-500">
+                                                        {new Date(
+                                                            movimiento.created_at
+                                                        ).toLocaleString(
+                                                            "es-MX",
+                                                            {
+                                                                dateStyle: "short",
+                                                                timeStyle: "short",
+                                                            }
+                                                        )}
+                                                    </td>
+                                                    <td className="px-5 py-4">
+                                                        <p className="font-medium text-gray-900">
+                                                            {movimiento.producto?.nombre ?? "Producto eliminado"}
+                                                        </p>
+                                                        {movimiento.producto?.codigo_barras && (
+                                                            <p className="mt-0.5 text-xs text-gray-500">
+                                                                {
+                                                                    movimiento
+                                                                        .producto
+                                                                        .codigo_barras
+                                                                }
+                                                            </p>
+                                                        )}
+                                                        {movimiento.observaciones && (
+                                                            <p className="mt-1 text-xs text-gray-500">
+                                                                {movimiento.observaciones}
+                                                            </p>
+                                                        )}
+
+                                                    </td>
+                                                    <td className="px-5 py-4">
+                                                        <div className="flex items-center gap-2">
+                                                            <div
+                                                                className={`flex h-8 w-8 items-center justify-center rounded-lg ${colorMovimiento}`}
+                                                            >
+                                                                {esSalida ? (
+                                                                    <ArrowUpFromLine size={15} />
+                                                                ) : (
+                                                                    <ArrowDownToLine size={15} />
+                                                                )}
+                                                            </div>
+
+                                                            <span className="font-medium text-gray-800">
+                                                                {obtenerTextoMovimiento(movimiento)}
+                                                            </span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-5 py-4 capitalize text-gray-500">
+                                                        {obtenerTextoOrigen(movimiento.origen)}
+                                                    </td>
+                                                    <td className={`whitespace-nowrap px-5 py-4 text-right font-semibold ${
+                                                            esSalida ? "text-red-600" : "text-emerald-600"
+                                                        }`}>
+                                                        {esSalida ? "-" : "+"}
+                                                        {Number(
+                                                            movimiento.cantidad
+                                                        ).toLocaleString(
+                                                            "es-MX",
+                                                            {
+                                                                maximumFractionDigits: 2,
+                                                            }
+                                                        )}
+                                                        {" "}
+                                                        <span className="font-normal text-gray-500">
+                                                            {movimiento.producto?.unidad_stock}
+                                                            {Number(movimiento.cantidad) !== 1 ? "s" : ""}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-5 py-4 text-gray-500 text-right">
+                                                        {movimiento.usuario?.nombre ?? "Sistema"}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            
+                            </div>
+                            <div className="space-y-3 p-4 md:hidden">
                                     {movimientos.map((movimiento) => {
-                                        const esSalida = movimiento.tipo === "salida" ||
+                                        const esSalida =
+                                            movimiento.tipo === "salida" ||
                                             (
                                                 movimiento.tipo === "ajuste" &&
                                                 movimiento.signo_ajuste === -1
                                             );
 
-                                        return (
-                                            <tr
-                                                key={movimiento.id}
-                                                className="transition hover:bg-gray-50"
-                                            >
-                                                <td className="whitespace-nowrap px-5 py-4 text-gray-500">
-                                                    {new Date(
-                                                        movimiento.created_at
-                                                    ).toLocaleString(
-                                                        "es-MX",
-                                                        {
-                                                            dateStyle: "short",
-                                                            timeStyle: "short",
-                                                        }
-                                                    )}
-                                                </td>
-                                                <td className="px-5 py-4">
-                                                    <p className="font-medium text-gray-900">
-                                                        {movimiento.producto?.nombre ?? "Producto eliminado"}
-                                                    </p>
-                                                    {movimiento.producto?.codigo_barras && (
-                                                        <p className="mt-0.5 text-xs text-gray-500">
-                                                            {
-                                                                movimiento
-                                                                    .producto
-                                                                    .codigo_barras
-                                                            }
-                                                        </p>
-                                                    )}
-                                                    {movimiento.observaciones && (
-                                                        <p className="mt-1 text-xs text-gray-500">
-                                                            {movimiento.observaciones}
-                                                        </p>
-                                                    )}
+                                        const colorMovimiento = esSalida
+                                            ? "bg-red-50 text-red-700"
+                                            : "bg-emerald-50 text-emerald-700";
 
-                                                </td>
-                                                <td className="px-5 py-4">
-                                                    <div className="flex items-center gap-2">
-                                                        {esSalida ? (
-                                                            <ArrowUpFromLine size={17} className="text-gray-500" />
-                                                        ) : (
-                                                            <ArrowDownToLine size={17} className="text-gray-500" />
+                                        const colorCantidad = esSalida
+                                            ? "text-red-600"
+                                            : "text-emerald-600";
+
+                                        return (
+                                            <div 
+                                                key={movimiento.id}
+                                                className="rounded-xl border border-gray-200 bg-white p-4"
+                                            >
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate font-semibold text-gray-900">
+                                                            {movimiento.producto?.nombre ?? "Producto eliminado"}
+                                                        </p>
+                                                        {movimiento.producto?.codigo_barras && (
+                                                            <p className="mt-0.5 text-xs text-gray-400">
+                                                                {movimiento.producto.codigo_barras}
+                                                            </p>
                                                         )}
-                                                        <span className="capitalize font-medium text-gray-800">
-                                                            {obtenerTextoMovimiento(movimiento)}
+                                                    </div>
+                                                    <div className={`shrink-0 text-right text-base font-bold ${colorCantidad}`}>
+                                                        {esSalida ? "-" : "+"}
+                                                            {Number(
+                                                                movimiento.cantidad
+                                                            ).toLocaleString("es-MX", {
+                                                                maximumFractionDigits: 2,
+                                                            })}
+                                                        <span className="ml-1 text-xs font-normal text-gray-400">
+                                                            {movimiento.producto?.unidad_stock}
+                                                            {Number(movimiento.cantidad) !== 1
+                                                                ? "s"
+                                                                :  ""}
                                                         </span>
                                                     </div>
-                                                </td>
-                                                <td className="px-5 py-4 capitalize text-gray-500">
-                                                    {obtenerTextoOrigen(movimiento.origen)}
-                                                </td>
-                                                <td className="whitespace-nowrap px-5 py-4 text-right font-semibold text-gray-900">
-                                                    {esSalida ? "-" : "+"}
-                                                    {Number(
-                                                        movimiento.cantidad
-                                                    ).toLocaleString(
-                                                        "es-MX",
-                                                        {
-                                                            maximumFractionDigits: 2,
-                                                        }
-                                                    )}
-                                                    {" "}
-                                                    <span className="font-normal text-gray-500">
-                                                        {movimiento.producto?.unidad_stock}{movimiento.cantidad !== 1 ? "s" : ""}
-                                                    </span>
-                                                </td>
-                                                <td className="px-5 py-4 text-gray-500 text-right">
-                                                    {movimiento.usuario?.nombre ?? "Sistema"}
-                                                </td>
-                                            </tr>
+                                                </div>
+                                                <div className="mt-3 flex items-center justify-between gap-3">
+                                                    <div className="flex min-w-0 items-center gap-2">
+                                                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${colorMovimiento}`}>
+                                                            {esSalida ? (
+                                                                <ArrowUpFromLine size={15}/>
+                                                            ) : (
+                                                                <ArrowDownToLine size={15}/>
+                                                            )}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="truncate text-sm font-medium text-gray-800">
+                                                                {obtenerTextoMovimiento(movimiento)}
+                                                            </p>
+                                                            <p className="truncate text-xs text-gray-400">
+                                                                {obtenerTextoOrigen(movimiento.origen)}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <p className="shrink-0 text-xs text-gray-400">
+                                                        {new Date(
+                                                            movimiento.created_at
+                                                        ).toLocaleString("es-MX", {
+                                                            dateStyle: "short",
+                                                            timeStyle: "short",
+                                                        })}
+                                                    </p>
+                                                </div>
+                                                {(movimiento.observaciones ||
+                                                    movimiento.usuario?.nombre) && (
+                                                        <div className="mt-3 border-t border-gray-100 pt-3">
+                                                            {movimiento.observaciones && (
+                                                                <p className="text-xs leading-relaxed text-gray-500">
+                                                                    {movimiento.observaciones}
+                                                                </p>
+                                                            )}
+                                                            {movimiento.usuario?.nombre && (
+                                                                <p className="mt-1 text-xs text-gray-400">
+                                                                    Registrado por{" "}
+                                                                    <span className="font-medium text-gray-500">
+                                                                        {movimiento.usuario.nombre}
+                                                                    </span>
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    )
+                                                }
+                                            </div>
                                         );
-                                    })}
-                                </tbody>
-                            </table>
-                            {hayMas && (
-                                <div className="flex justify-center border-t border-gray-100 p-4">
-                                    <button
-                                        type="button"
-                                        onClick={cargarMasMovimientos}
-                                        disabled={cargandoMas}
-                                        className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-                                    >
-                                        {cargandoMas
-                                            ? "Cargando..."
-                                            : "Ver más movimientos"}
-                                    </button>
-                                </div>
-                            )}
 
-                        </div>
+                                    })}
+                                </div>
+                            {hayMas && (
+                                    <div className="flex justify-center border-t border-gray-100 p-4">
+                                        <button
+                                            type="button"
+                                            onClick={cargarMasMovimientos}
+                                            disabled={cargandoMas}
+                                            className="cursor-pointer rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                        >
+                                            {cargandoMas
+                                                ? "Cargando..."
+                                                : "Ver más movimientos"}
+                                        </button>
+                                    </div>
+                                )}
+                        </>
                     )}
                 </div>
             </div>

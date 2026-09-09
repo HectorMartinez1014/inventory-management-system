@@ -53,7 +53,7 @@ export default function Inventario() {
             producto.codigo_barras?.toLowerCase().includes(texto);
 
         const agotado = producto.stock_actual <= 0;
-        
+
         const bajo =
             !agotado &&
             producto.stock_actual <= producto.stock_minimo;
@@ -72,7 +72,7 @@ export default function Inventario() {
     );
 
     const productosBajoStock = productosActivos.filter(
-        (producto) => 
+        (producto) =>
             producto.stock_actual > 0 &&
             producto.stock_actual <= producto.stock_minimo
     );
@@ -89,87 +89,111 @@ export default function Inventario() {
 
 
     return (
-        <div className="min-h-[calc(100vh-48px)] p-4 ">
+        <div className="min-h-[calc(100vh-48px)] p-4 sm:p-6">
             <div className="flex flex-col gap-4">
-                <div className="rounded-2xl bg-white p-5 shadow-md">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h1 className="text-xl font-bold text-gray-900">
-                                Inventario
-                            </h1>
-                            <p className="mt-1 text-sm text-gray-500">
-                                Control de existencias de la bodega
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => setHistorialOpen(true)}
-                            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-                        >
-                            <History size={18}/>
-                            Historial
-                        </button>
+
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+
+                        <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+                            Inventario
+                        </h1>
+                        <p className="mt-1 text-sm text-gray-500">
+                            Control de existencias de la bodega
+                        </p>
                     </div>
+                    <button
+                        type="button"
+                        onClick={() => setHistorialOpen(true)}
+                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 sm:w-auto"
+                    >
+                        <History size={18} />
+                        Historial
+                    </button>
+
                 </div>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="rounded-2xl bg-white p-5 shadow-md">
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gray-100">
-                                <Package size={21} className="text-gray-600"/>
-                            </div>
+                    <div
+                        onClick={() => setFiltroEstado("todos")}
+                        className="cursor-pointer rounded-2xl border border-gray-200/70 bg-white p-5 transition hover:border-blue-200 hover:shadow-sm"
+                    >
+                        <div className="flex items-start justify-between">
                             <div>
-                                <p className="text-sm text-gray-500">
+                                <p className="text-sm font-medium text-gray-500">
                                     Productos
                                 </p>
-                                <p className="text-2xl font-bold text-gray-900">
+
+                                <p className="mt-2 text-3xl font-bold tracking-tight text-gray-900">
                                     {productosActivos.length}
                                 </p>
                             </div>
+
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
+                                <Package size={21} className="text-blue-600" />
+                            </div>
                         </div>
                     </div>
-                    <div className="rounded-2xl bg-white p-5 shadow-md">
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gray-100">
-                                <AlertTriangle size={21} className="text-gray-600"/>
-                            </div>
+                    <div
+                        onClick={() => setFiltroEstado("bajo")}
+                        className={`cursor-pointer rounded-2xl border bg-white p-5 transition hover:shadow-sm ${filtroEstado === "bajo"
+                                ? "border-amber-300 ring-2 ring-amber-100"
+                                : "border-gray-200/70 hover:border-amber-200"
+                            }`}
+                    >
+                        <div className="flex items-start justify-between">
                             <div>
-                                <p className="text-sm text-gray-500">
+                                <p className="text-sm font-medium text-gray-500">
                                     Stock bajo
                                 </p>
-                                <p className="text-2xl font-bold text-gray-900">
+
+                                <p className="mt-2 text-3xl font-bold tracking-tight text-gray-900">
                                     {productosBajoStock.length}
                                 </p>
+
+                            </div>
+
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50">
+                                <AlertTriangle size={21} className="text-amber-600" />
                             </div>
                         </div>
                     </div>
-                    <div className="rounded-2xl bg-white p-5 shadow-md">
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gray-100">
-                                <XCircle size={21} className="text-gray-600"/>
-                            </div>
+                    <div
+                        onClick={() => setFiltroEstado("agotado")}
+                        className={`cursor-pointer rounded-2xl border bg-white p-5 transition hover:shadow-sm ${filtroEstado === "agotado"
+                                ? "border-red-300 ring-2 ring-red-100"
+                                : "border-gray-200/70 hover:border-red-200"
+                            }`}
+                    >
+                        <div className="flex items-start justify-between">
                             <div>
-                                <p className="text-sm text-gray-500">
+                                <p className="text-sm font-medium text-gray-500">
                                     Agotados
                                 </p>
-                                <p className="text-2xl font-bold text-gray-900">
+
+                                <p className="mt-2 text-3xl font-bold tracking-tight text-gray-900">
                                     {productosAgotados.length}
                                 </p>
+
+                            </div>
+
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
+                                <XCircle size={21} className="text-red-600" />
                             </div>
                         </div>
                     </div>
                 </div>
-                <div className="rounded-2xl bg-white p-4 shadow-md">
+                <div className="rounded-2xl border border-gray-200/70 bg-white p-4">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
                         <div className="flex-1">
-                            <label className="mb-1 block text-xs font-medium text-gray-500">Buscar producto</label>
+                            <label className="mb-1.5 block text-xs font-medium text-gray-600">Buscar</label>
                             <div className="relative">
-                                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"/>
-                                <input 
+                                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                <input
                                     type="text"
                                     value={busqueda}
-                                    onChange={(e) => setBusqueda(e.target.value)} 
-                                    placeholder="Nombre o código de barras..."
-                                    className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-4 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    onChange={(e) => setBusqueda(e.target.value)}
+                                    placeholder="Buscar por nombre o código..."
+                                    className="w-full rounded-xl border border-gray-200 bg-gray-50/50 py-3 pl-10 pr-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                                 />
                             </div>
                         </div>
@@ -177,13 +201,13 @@ export default function Inventario() {
                             <label className="mb-1 block text-xs font-medium text-gray-500">Estado</label>
                             <select
                                 value={filtroEstado}
-                                onChange={(e) => 
+                                onChange={(e) =>
                                     setFiltroEstado(
                                         e.target.value as
-                                            | "todos"
-                                            | "normal"
-                                            | "bajo"
-                                            | "agotado"       
+                                        | "todos"
+                                        | "normal"
+                                        | "bajo"
+                                        | "agotado"
                                     )
                                 }
                                 className="w-full cursor-pointer rounded-xl border border-gray-200 bg-white p-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -198,12 +222,12 @@ export default function Inventario() {
                 </div>
                 <div className="rounded-2xl bg-white shadow-md">
                     <div className="border-b border-gray-100 px-5 py-4">
-                        <h2 className="font-semibold text-gray-900">
-                            Existencia
+                        <h2 className="text-base font-semibold text-gray-900">
+                            Inventario
                         </h2>
                         {!cargando && (
-                            <p className="mt-0.5 text-xs text-gray-500">
-                                {productosFiltrados.length}{" "}
+                            <p className="mt-0.5 text-xs text-gray-400">
+                                Mostrando {productosFiltrados.length}{" "}
                                 {productosFiltrados.length === 1
                                     ? "producto"
                                     : "productos"
@@ -220,8 +244,8 @@ export default function Inventario() {
                     ) : productosFiltrados.length === 0 ? (
                         <div className="flex flex-col items-center justify-center p-10 text-center">
                             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100">
-                                <Search size={22} className="text-gray-400"/>
-                                
+                                <Search size={22} className="text-gray-400" />
+
                             </div>
                             <p className="font-medium text-gray-500">
                                 No se encontraron productos
@@ -229,112 +253,201 @@ export default function Inventario() {
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead className="border-b border-gray-200 bg-gray-50">
-                                    <tr>
-                                        <th className="px-5 py-3 text-left font-medium text-gray-500">
-                                            Producto
-                                        </th>
-                                        <th className="px-5 py-3 text-left font-medium text-gray-500">
-                                            Código
-                                        </th>
-                                        <th className="px-5 py-3 text-left font-medium text-gray-500">
-                                            Stock
-                                        </th>
-                                        <th className="px-5 py-3 text-left font-medium text-gray-500">
-                                            Minimo
-                                        </th>
-                                        <th className="px-5 py-3 text-left font-medium text-gray-500">
-                                            Objetivo
-                                        </th>
-                                        <th className="px-5 py-3 text-center font-medium text-gray-500">
-                                            Estado
-                                        </th>
-                                        <th className="px-5 py-3 text-center font-medium text-gray-500">
-                                            Detalle
-                                        </th>
-                                        <th className="px-5 py-3 text-center font-medium text-gray-500">
-                                            Acciones
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100">
-                                    {productosFiltrados.map((producto) => {
-                                        const agotado =
-                                            producto.stock_actual <= 0;
-                                        const bajo =
-                                            !agotado && 
-                                            producto.stock_actual <= 
+                            <div className="hidden overflow-x-auto md:block">
+                                <table className="w-full text-sm">
+                                    <thead className="border-b border-gray-200 bg-gray-50">
+                                        <tr>
+                                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Producto
+                                            </th>
+                                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Stock
+                                            </th>
+                                            <th className="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Minimo
+                                            </th>
+                                            <th className="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Objetivo
+                                            </th>
+                                            <th className="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Estado
+                                            </th>
+                                            <th className="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Detalle
+                                            </th>
+                                            <th className="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                                Acciones
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                        {productosFiltrados.map((producto) => {
+                                            const agotado =
+                                                producto.stock_actual <= 0;
+                                            const bajo =
+                                                !agotado &&
+                                                producto.stock_actual <=
                                                 producto.stock_minimo;
-                                        return (
-                                            <tr
-                                                key={producto.id}
-                                                className="transition hover:bg-gray-50"
-                                            >
-                                                <td className="px-5 py-4 font-medium text-gray-900">
-                                                    {producto.nombre}
-                                                </td>
-                                                <td className="px-5 py-4 text-gray-500">
-                                                    {producto.codigo_barras || "—"}
-                                                </td>
-                                                <td className="px-5 py-4 text-left font-semibold text-gray-900">
-                                                    {formatearCantidad(
-                                                        producto.stock_actual
-                                                    )}{" "}
-                                                    <span>
-                                                        {producto.unidad_stock}{producto.stock_actual !== 1 ? "s" : ""}
+                                            return (
+                                                <tr
+                                                    key={producto.id}
+                                                    className="transition hover:bg-gray-50"
+                                                >
+                                                    <td className="px-5 py-4">
+                                                        <div className="font-medium text-gray-900">
+                                                            {producto.nombre}
+                                                        </div>
+                                                        <div className="mt-0.5 text-xs text-gray-400">
+                                                            {producto.codigo_barras || "Sin código"}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-5 py-4 text-left font-semibold text-gray-900">
+                                                        {formatearCantidad(
+                                                            producto.stock_actual
+                                                        )}{" "}
+                                                        <span>
+                                                            {producto.unidad_stock}{producto.stock_actual !== 1 ? "s" : ""}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-5 py-4 text-center text-gray-600">
+                                                        {formatearCantidad(
+                                                            producto.stock_minimo
+                                                        )}
+                                                    </td>
+                                                    <td className="px-5 py-4 text-center text-gray-600">
+                                                        {formatearCantidad(
+                                                            producto.stock_objetivo
+                                                        )}
+                                                    </td>
+                                                    <td className="px-4 py-4 text-center">
+                                                        {agotado ? (
+                                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">
+                                                                <XCircle size={14} />
+                                                                Agotado
+                                                            </span>
+                                                        ) : bajo ? (
+                                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                                                                <AlertTriangle size={14} />
+                                                                Stock bajo
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+                                                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                                                Normal
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-5 py-4 text-center">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => abrirDetalle(producto.id)}
+                                                            title="Ver detalle"
+                                                            className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
+                                                            >
+                                                                <Eye size={17} />
+                                                        </button>
+                                                    </td>
+                                                    <td className="px-5 py-4 text-center">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setProductoAjuste(producto)}
+                                                            className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
+                                                        >
+                                                            Ajustar
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            )
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div className="space-y-3 p-4 md:hidden">
+                                {productosFiltrados.map((producto) => {
+                                    const agotado = producto.stock_actual <= 0;
+                                    const bajo = !agotado && producto.stock_actual <= producto.stock_minimo;
+
+                                    return (
+                                        <div
+                                            key={producto.id}
+                                            className="rounded-2xl border border-gray-200/70 bg-white p-4"
+                                        >
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-semibold text-gray-900">
+                                                        {producto.nombre}
+                                                    </p>
+                                                    <p className="mt-0.5 text-xs text-gray-400">
+                                                        {producto.codigo_barras || "Sin código"}
+                                                    </p>
+                                                </div>
+                                                {agotado ? (
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">
+                                                        <XCircle size={14} />
+                                                        Agotado
                                                     </span>
-                                                </td>
-                                                <td className="px-5 py-4 text-center text-gray-600">
-                                                    {formatearCantidad(
-                                                        producto.stock_minimo
-                                                    )}
-                                                </td>
-                                                <td className="px-5 py-4 text-center text-gray-600">
-                                                    {formatearCantidad(
-                                                        producto.stock_objetivo
-                                                    )}
-                                                </td>
-                                                <td className="px-4 py-4 text-center">
-                                                    {agotado ? (
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-                                                            <XCircle size={14}/>
-                                                            Agotado
-                                                        </span>
-                                                    ) : bajo ? (
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-                                                            <AlertTriangle size={14}/>
-                                                            Stock bajo
-                                                        </span>
-                                                    ) : (
-                                                        <span className="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-                                                            Normal
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="px-5 py-4 text-center">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => abrirDetalle(producto.id)}
-                                                        className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
-                                                    >
-                                                        <Eye size={17}/>
-                                                    </button>
-                                                </td>
-                                                <td className="px-5 py-4 text-center">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setProductoAjuste(producto)}
-                                                        className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer"
-                                                    >
-                                                        Ajustar
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        )
-                                    })}
-                                </tbody>
-                            </table>
+                                                ) : bajo ? (
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                                                        <AlertTriangle size={14} />
+                                                        Stock bajo
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                                        Normal
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="mt-4 grid grid-cols-3 gap-2">
+                                                <div className="rounded-xl bg-gray-50 p-3">
+                                                    <p className="text-[11px] font-medium text-gray-400">
+                                                        Stock
+                                                    </p>
+                                                    <p className="mt-1 text-sm font-semibold text-gray-900">
+                                                        {formatearCantidad(producto.stock_actual)}{" "}
+                                                        {producto.unidad_stock}
+                                                        {producto.stock_actual !== 1 ? "s" : ""}
+                                                    </p>
+                                                </div>
+                                                <div className="rounded-xl bg-gray-50 p-3">
+                                                    <p className="text-[11px] font-medium text-gray-400">
+                                                        Mínimo
+                                                    </p>
+                                                    <p className="mt-1 text-sm font-semibold text-gray-900">
+                                                        {formatearCantidad(producto.stock_minimo)}
+                                                    </p>
+                                                </div>
+                                                <div className="rounded-xl bg-gray-50 p-3">
+                                                    <p className="text-[11px] font-medium text-gray-400">
+                                                        Objetivo
+                                                    </p>
+                                                    <p className="mt-1 text-sm font-semibold text-gray-900">
+                                                        {formatearCantidad(producto.stock_objetivo)}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="mt-4 flex gap-2 border-t border-gray-100 pt-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => abrirDetalle(producto.id)}
+                                                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                                                >
+                                                    <Eye size={16} />
+                                                    Ver detalle
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setProductoAjuste(producto)}
+                                                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gray-900 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800"
+                                                >
+                                                    Ajustar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+
+                                })}
+                            </div>
                         </div>
                     )}
                 </div>

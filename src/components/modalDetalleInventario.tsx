@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { X, Package, History, Truck } from "lucide-react"
+import { X, History, Truck, Package } from "lucide-react"
 import toast from "react-hot-toast"
 import { supabase } from "../lib/supabase"
 import type { DetalleInventario } from "../types/detalleInventario"
@@ -140,21 +140,22 @@ export default function ModalDetalleInventario({ open, productoId, onClose }: Pr
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
             <div className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-xl">
-                <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-                    <div>
-                        <h2 className="text-lg font-bold text-gray-900">
-                            Detalle del producto
-                        </h2>
+
+                <div className="flex items-start justify-between border-b border-gray-100 px-5 py-4">
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                            Inventario
+                        </p>
                         {producto && (
-                            <p className="mt-0.5 text-sm text-gray-500">
-                                {producto.nombre}
+                            <p className="mt-1 truncate text-lg font-bold text-gray-900">
+                                {producto?.nombre ?? "Detalle del producto"}
                             </p>
                         )}
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                        className="ml-4 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-900"
                     >
                         <X size={20} />
                     </button>
@@ -175,46 +176,83 @@ export default function ModalDetalleInventario({ open, productoId, onClose }: Pr
                     ) : (
                         <div className="space-y-5">
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                <div className="rounded-xl bg-gray-50 p-4">
-                                    <Package size={19} className="mb-2 text-gray-500" />
-                                    <p className="text-xs text-gray-500">
+                                <div className="rounded-2xl border border-gray-200/70 bg-white p-4 flex justify-between items-end">
+                                    
+                                    <div>
+                                    <p className="mt-3 text-xs font-medium text-gray-500">
                                         Stock actual
                                     </p>
-                                    <p className="mt-1 text-xl font-bold text-gray-900">
+
+                                    <p className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
                                         {producto.stock_actual}
                                     </p>
+
+                                    <p className="mt-0.5 text-xs text-gray-400">
+                                        {producto.unidad_stock}
+                                    </p>
+                                    </div>
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50">
+                                        <Package size={18} className="text-blue-600"/>
+                                    </div>
                                 </div>
-                                <div className="rounded-xl bg-gray-50 p-4">
-                                    <p className="text-xs text-gray-500">
+
+                                <div className="rounded-2xl border border-gray-200/70 bg-white p-4">
+                                    <p className="text-xs font-medium text-gray-500">
                                         Stock mínimo
                                     </p>
-                                    <p className="mt-1 text-xl font-bold text-gray-900">
+
+                                    <p className="mt-3 text-2xl font-bold tracking-tight text-gray-900">
                                         {producto.stock_minimo}
                                     </p>
+
+                                    <p className="mt-0.5 text-xs text-gray-400">
+                                        Nivel de alerta
+                                    </p>
                                 </div>
-                                <div className="rounded-xl bg-gray-50 p-4">
-                                    <p className="text-xs text-gray-500">
+
+                                <div className="rounded-2xl border border-gray-200/70 bg-white p-4">
+                                    <p className="text-xs font-medium text-gray-500">
                                         Stock objetivo
                                     </p>
-                                    <p className="mt-1 text-xl font-bold text-gray-900">
+
+                                    <p className="mt-3 text-2xl font-bold tracking-tight text-gray-900">
                                         {producto.stock_objetivo}
                                     </p>
+
+                                    <p className="mt-0.5 text-xs text-gray-400">
+                                        Nivel recomendado
+                                    </p>
                                 </div>
-                                <div className="rounded-xl bg-gray-50 p-4">
-                                    <p className="text-xs text-gray-500">
+
+                                <div className="rounded-2xl border border-gray-200/70 bg-white p-4">
+                                    <p className="text-xs font-medium text-gray-500">
                                         Unidad
                                     </p>
-                                    <p className="mt-1 text-xl font-bold capitalize text-gray-900">
+
+                                    <p className="mt-3 text-xl font-bold capitalize text-gray-900">
                                         {producto.unidad_stock}
+                                    </p>
+
+                                    <p className="mt-0.5 text-xs text-gray-400">
+                                        Unidad de inventario
                                     </p>
                                 </div>
                             </div>
                             <section>
-                                <div className="mb-3 flex items-center gap-2">
-                                    <Truck size={19} className="text-gray-500" />
-                                    <h3 className="font-semibold text-gray-900">
-                                        Proveedores
-                                    </h3>
+                                <div className="mb-3 flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100">
+                                            <Truck size={19} className="text-gray-600" />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-sm font-semibold text-gray-900">
+                                                Proveedores
+                                            </h3>
+                                            <p className="text-xs text-gray-400">
+                                                Proveedores y precios registrados
+                                            </p>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div className="rounded-xl border border-gray-200">
                                     {producto.proveedores.length === 0 ? (
@@ -289,6 +327,17 @@ export default function ModalDetalleInventario({ open, productoId, onClose }: Pr
                                                         ? "Salida de inventario"
                                                         : "Ajuste de inventario";
 
+                                            const esEntrada = movimiento.tipo === "entrada";
+                                            const esSalida = movimiento.tipo === "salida";
+
+                                            const colorMovimiento = esEntrada
+                                                ? "bg-emerald-50 text-emerald-700"
+                                                : esSalida
+                                                    ? "bg-red-50 text-red-700"
+                                                    : esNegativo
+                                                        ? "bg-red-50 text-red-700"
+                                                        : "bg-amber-50 text-amber-700"
+
                                             return (
 
 
@@ -296,26 +345,40 @@ export default function ModalDetalleInventario({ open, productoId, onClose }: Pr
                                                     key={movimiento.id}
                                                     className="flex items-center justify-between border-b border-gray-100 p-4 last:border-b-0"
                                                 >
-                                                    <div className="min-w-0">
-                                                        <p className="font-medium text-gray-900">
-                                                            {titulo}
-                                                        </p>
-                                                        <p className="mt-0.5 text-xs captitalize text-gray-500">
-                                                            Origen: {movimiento.origen}
-                                                        </p>
-                                                        {movimiento.observaciones && (
-                                                            <p className="mt-1 text-xs text-gray-500">
-                                                                {movimiento.observaciones}
+                                                    <div className="flex min-w-0 items-start gap-3">
+                                                        <div
+                                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${colorMovimiento}`}
+                                                        >
+                                                            {esEntrada ? (
+                                                                <span className="text-sm font-bold">+</span>
+                                                            ) : (
+                                                                <span className="text-sm font-bold">−</span>
+                                                            )}
+                                                        </div>
+
+                                                        <div className="min-w-0">
+                                                            <p className="font-medium text-gray-900">
+                                                                {titulo}
                                                             </p>
-                                                        )}
-                                                    
-                                                        {movimiento.usuario && (
-                                                            <p className="mt-1 text-xs text-gray-400">
-                                                                Por: {movimiento.usuario.nombre}
+
+                                                            <p className="mt-0.5 text-xs capitalize text-gray-500">
+                                                                Origen: {movimiento.origen}
                                                             </p>
-                                                        )}
+
+                                                            {movimiento.observaciones && (
+                                                                <p className="mt-1 text-xs text-gray-500">
+                                                                    {movimiento.observaciones}
+                                                                </p>
+                                                            )}
+
+                                                            {movimiento.usuario && (
+                                                                <p className="mt-1 text-xs text-gray-400">
+                                                                    Por: {movimiento.usuario.nombre}
+                                                                </p>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                    <div className="ml-4 shrink-0 text-right">
+                                                    <div className="shrink-0 text-right">
                                                         <p className="font-semibold text-gray-900">
                                                             {signo}
                                                             {movimiento.cantidad}

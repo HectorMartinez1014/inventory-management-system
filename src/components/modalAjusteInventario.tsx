@@ -56,7 +56,7 @@ export default function ModalAjusteInventario({ open, producto, onClose, onSave 
             setGuardando(false);
             return;
         }
-        toast.success("Ajuste guardando correctamente");
+        toast.success("Ajuste guardado correctamente");
         setCantidad("");
         setObservaciones("");
         setTipoAjuste("aumentar");
@@ -68,12 +68,15 @@ export default function ModalAjusteInventario({ open, producto, onClose, onSave 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
             <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
-                <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-                    <div>
-                        <h2 className="text-lg font-bold text-gray-900">
+                <div className="flex items-center justify-between border-b border-gray-100 px-5 py-1 sm:py-4 ">
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                            Inventario
+                        </p>
+                        <h2 className="mt-1 truncate text-lg font-bold text-gray-900">
                             Ajustar inventario
                         </h2>
-                        <p className="mt-0.5 text-sm text-gray-500">
+                        <p className="mt-0.5 truncate text-sm text-gray-500">
                             {producto.nombre}
                         </p>
                     </div>
@@ -86,21 +89,26 @@ export default function ModalAjusteInventario({ open, producto, onClose, onSave 
                         <X size={20} />
                     </button>
                 </div>
-                <div className="space-y-5 p-5">
-                    <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-4">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
-                            <Package size={20} className="text-gray-500"/>
-                        </div>
-                        <div>
-                            <p className="text-xs text-gray-500">
-                                Stock actual
-                            </p>
-                            <p className="text-xl font-bold text-gray-900">
-                                {producto.stock_actual}{" "}
-                                <span className="text-sm font-medium text-gray-500">
-                                    {producto.unidad_stock}{producto.stock_actual !== 0 ? "s" : ""}
-                                </span>
-                            </p>
+                <div className="space-y-1 sm:space-y-5 p-5">
+                    <div className="flex items-center justify-between rounded-2xl border border-gray-200/70 bg-white p-4">
+                        <div className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
+                                <Package size={19} className="text-blue-600" />
+                            </div>
+
+                            <div>
+                                <p className="text-xs font-medium text-gray-500">
+                                    Stock actual
+                                </p>
+
+                                <p className="mt-0.5 text-xl font-bold text-gray-900">
+                                    {producto.stock_actual}{" "}
+                                    <span className="text-sm font-medium text-gray-400">
+                                        {producto.unidad_stock}
+                                        {producto.stock_actual !== 1 ? "s" : ""}
+                                    </span>
+                                </p>
+                            </div>
                         </div>
                     </div>
                     <div>
@@ -111,9 +119,9 @@ export default function ModalAjusteInventario({ open, producto, onClose, onSave 
                             <button
                                 type="button"
                                 onClick={() => setTipoAjuste("aumentar")}
-                                className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition cursor-pointer ${
+                                className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition ${
                                     tipoAjuste === "aumentar"
-                                        ? "border-gray-900 bg-gray-900 text-white"
+                                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                                         : "border-gray-200 text-gray-600 hover:bg-gray-50"
                                 }`}
                             >
@@ -123,9 +131,9 @@ export default function ModalAjusteInventario({ open, producto, onClose, onSave 
                             <button
                                 type="button"
                                 onClick={() => setTipoAjuste("disminuir")}
-                                className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition cursor-pointer ${
+                                className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition ${
                                     tipoAjuste === "disminuir"
-                                        ? "bg-gray-900 border-gray-900 text-white"
+                                        ? "border-red-200 bg-red-50 text-red-700"
                                         : "border-gray-200 text-gray-600 hover:bg-gray-50"
                                 }`}
                             >
@@ -143,7 +151,7 @@ export default function ModalAjusteInventario({ open, producto, onClose, onSave 
                             value={cantidad}
                             onChange={(e) => setCantidad(e.target.value)}
                             placeholder="0"
-                            className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                            className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                         />
                     </div>
                     <div>
@@ -153,20 +161,40 @@ export default function ModalAjusteInventario({ open, producto, onClose, onSave 
                             onChange={(e) => setObservaciones(e.target.value)}
                             placeholder="Ej. Diferencia encontrada en conteo físico..."
                             rows={3}
-                            className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                            className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                         />
                     </div>
                     {cantidadNumerica > 0 && (
-                        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                            <p className="text-xs text-gray-500">
+                        <div
+                            className={`rounded-2xl border p-4 ${
+                                tipoAjuste === "aumentar"
+                                    ? "border-emerald-100 bg-emerald-50/50"
+                                    : "border-red-100 bg-red-50/50"
+                            }`}
+                        >
+                            <p className="text-xs font-medium text-gray-500">
                                 Nuevo stock estimado
                             </p>
-                            <p className="mt-1 text-xl font-bold text-gray-900">
+
+                            <p
+                                className={`mt-1 text-2xl font-bold ${
+                                    tipoAjuste === "aumentar"
+                                        ? "text-emerald-700"
+                                        : "text-red-700"
+                                }`}
+                            >
                                 {tipoAjuste === "aumentar"
                                     ? producto.stock_actual + cantidadNumerica
                                     : producto.stock_actual - cantidadNumerica}{" "}
                                 <span className="text-sm font-medium text-gray-500">
-                                    {producto.unidad_stock}{producto.stock_actual !== 1 ? "s" : ""}
+                                    {producto.unidad_stock}
+                                    {(
+                                        tipoAjuste === "aumentar"
+                                            ? producto.stock_actual + cantidadNumerica
+                                            : producto.stock_actual - cantidadNumerica
+                                    ) !== 1
+                                        ? "s"
+                                        : ""}
                                 </span>
                             </p>
                         </div>

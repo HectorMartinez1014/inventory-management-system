@@ -153,7 +153,7 @@ export default function Listas() {
 
 
     return (
-        <div className="min-h-screen bg-gray-100 p-6">
+        <div className="min-h-screen bg-slate-50 p-6">
             <div className="max-w-7xl mx-auto space-y-6">
                 <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-200">
                     <p className="text-gray-500 text-sm">

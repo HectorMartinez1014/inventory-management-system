@@ -16,6 +16,7 @@ import DetalleListaHist from "./pages/DetalleListaHist";
 import HistorialCompras from "./pages/HistorialCompras";
 import ListasCompras from "./pages/ListasCompra";
 import HistorialListasCompra from "./pages/HistorialListasCompra";
+import { NavigationGuardProvider } from "./context/NavigationGuardProvider";
 
 function App() {
     return (
@@ -31,6 +32,7 @@ function App() {
               },
             }}
           />
+          <NavigationGuardProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/*"
@@ -56,7 +58,7 @@ function App() {
               }
             />
           </Routes>
-       
+       </NavigationGuardProvider>
       </BrowserRouter>
 
     );

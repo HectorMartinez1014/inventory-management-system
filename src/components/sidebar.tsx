@@ -1,7 +1,8 @@
 import { LayoutDashboard, Package, ShoppingCart, ClipboardList, Truck, List, ShieldUser, ShoppingBag  } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { useNavigate, NavLink } from "react-router-dom";
+import { useNavigate, NavLink, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { useNavigationGuard } from "../context/useNavigationGuard";
 
 type Props = {
     open: boolean;
@@ -11,9 +12,69 @@ type Props = {
 export default function Sidebar({open, onClose}: Props) {
     const navigate = useNavigate();
     const [userEmail, setUserEmail] = useState<string | null>(null);
+    const location = useLocation();
+    const {
+        hayCambiosSinGuardar,
+        setHayCambiosSinGuardar,
+        ejecutarGuardarCambios
+    } = useNavigationGuard();
+    const [ mostrarModalSalida, setMostrarModalSalida]  = useState(false);
+    const [rutaPendiente, setRutaPendiente] = useState<string | null>(null);
+
     const handleLogout = async () => {
+        if (location.pathname === "/listas-compra" && hayCambiosSinGuardar) {
+            setRutaPendiente("/login");
+            setMostrarModalSalida(true);
+            return;
+        }
         await supabase.auth.signOut();
         navigate('/login');
+    };
+
+    const manejarNavegacion = (
+        event: React.MouseEvent<HTMLAnchorElement>,
+        destino: string
+    ) => {
+        event.preventDefault();
+
+        if (location.pathname === "/listas-compra" && hayCambiosSinGuardar) {
+            setRutaPendiente(destino);
+            setMostrarModalSalida(true);
+            return;
+        }
+
+        onClose();
+        navigate(destino);
+    };
+
+    const continuarEditando = () => {
+        setMostrarModalSalida(false);
+        setRutaPendiente(null);
+    };
+
+    const salirSinGuardar = () => {
+        setHayCambiosSinGuardar(false);
+        setMostrarModalSalida(false);
+        if (rutaPendiente) {
+            navigate(rutaPendiente);
+        }
+        setRutaPendiente(null);
+        onClose();
+    };
+
+    const guardarYSalir = async () => {
+        if (!rutaPendiente) return;
+
+        const guardado = await ejecutarGuardarCambios();
+
+        if (!guardado) return;
+
+        setHayCambiosSinGuardar(false);
+        setMostrarModalSalida(false);
+
+        navigate(rutaPendiente);
+        setRutaPendiente(null);
+        onClose();
     };
 
     useEffect (() => {  
@@ -47,7 +108,7 @@ export default function Sidebar({open, onClose}: Props) {
                 <h1 className="text-xl font-bold mb-6">Bodega</h1>
                 <nav className="flex flex-col gap-2">
                     <NavLink to="/" 
-                    onClick={onClose}
+                    onClick={(event) => manejarNavegacion(event, "/")}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -60,7 +121,7 @@ export default function Sidebar({open, onClose}: Props) {
                         Dashboard
                     </NavLink>
                     <NavLink to="/inventario" 
-                        onClick={onClose}
+                        onClick={(event) => manejarNavegacion(event, "/inventario")}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -73,7 +134,7 @@ export default function Sidebar({open, onClose}: Props) {
                         Inventario
                     </NavLink>
                     <NavLink to="/listas-compra" 
-                        onClick={onClose}
+                        onClick={(event) => manejarNavegacion(event, "/listas-compra")}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -86,7 +147,7 @@ export default function Sidebar({open, onClose}: Props) {
                         Listas Compras
                     </NavLink>
                     <NavLink to="/compras" 
-                        onClick={onClose}
+                        onClick={(event) => manejarNavegacion(event, "/compras")}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -99,7 +160,7 @@ export default function Sidebar({open, onClose}: Props) {
                         Compras
                     </NavLink>
                     <NavLink to="/listas" 
-                        onClick={onClose}
+                        onClick={(event) => manejarNavegacion(event, "/listas")}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -113,7 +174,7 @@ export default function Sidebar({open, onClose}: Props) {
                     </NavLink>
 
                     <NavLink to="/proveedores" 
-                        onClick={onClose}
+                        onClick={(event) => manejarNavegacion(event, "/proveedores")}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -126,7 +187,7 @@ export default function Sidebar({open, onClose}: Props) {
                         Proveedores
                     </NavLink>
                     <NavLink to="/productos" 
-                        onClick={onClose}
+                        onClick={(event) => manejarNavegacion(event, "/productos")}
                         className={({ isActive }) => 
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -139,7 +200,7 @@ export default function Sidebar({open, onClose}: Props) {
                         Productos
                     </NavLink>
                     <NavLink to="/administracion"
-                        onClick={onClose}
+                        onClick={(event) => manejarNavegacion(event, "/administracion")}
                         className={({ isActive }) =>
                             `flex items-center gap-2 p-2 rounded ${
                                 isActive
@@ -165,6 +226,48 @@ export default function Sidebar({open, onClose}: Props) {
                 </button>
             </div>
         </div>
+        {mostrarModalSalida && (
+            <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 p-4">
+                <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
+                    <div className="flex items-start gap-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50">
+                            <ClipboardList size={22} className="text-amber-600"/>
+                        </div>
+                        <div>
+                            <h2 className="text-lg font-semibold text-gray-900">
+                                Tiene cambios sin guardar
+                            </h2>
+                            <p className="mt-1 text-sm leading-5 text-gray-500">
+                                Modificaste la lista de compra. Si sales ahora, podrías perder los cambios realizados.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="mt-6 space-y-2">
+                        <button
+                            type="button"
+                            onClick={() => void guardarYSalir()}
+                            className="flex w-full cursor-pointer items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Guardar cambios y salir
+                        </button>
+                        <button
+                            type="button"
+                            onClick={salirSinGuardar}
+                            className="flex w-full cursor-pointer items-baseline justify-center rounded-xl border border-red-200 bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700"
+                        >
+                            Salir sin guardar
+                        </button>
+                        <button
+                            type="button"
+                            onClick={continuarEditando}
+                            className="flex w-full cursor-pointer items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+                        >
+                            Seguir editando
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
         </>
     );
 }

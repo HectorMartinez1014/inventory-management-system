@@ -38,7 +38,7 @@ export default function ModalHistorialPrecios({open, onClose, productoNombre, pr
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                        className="rounded-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 cursor-pointer h-9 w-9 flex items-center justify-center"
                     >
                         <X size={20}/>
                     </button>

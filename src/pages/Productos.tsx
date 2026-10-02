@@ -31,7 +31,7 @@ export default function Productos() {
     }, [navigate])
 
     const fetchProductos = async () => {
-        const {data, error} = await supabase 
+        const { data, error } = await supabase
             .from("tabla_productos")
             .select("*");
 
@@ -39,7 +39,10 @@ export default function Productos() {
             setProductos(data);
 
             if (productoSeleccionado) {
-                const actualizado = data.find(p => p.id === productoSeleccionado.id);
+                const actualizado = data.find(
+                    (p) => p.id === productoSeleccionado.id
+                );
+
                 if (actualizado) {
                     setProductoSeleccionado(actualizado);
                 }
@@ -72,32 +75,54 @@ export default function Productos() {
         p.nombre.toLowerCase().includes(busqueda.toLowerCase())
     );
 
-    const obtenerEstadoExistencia = (piezas: number) => {
-        if (piezas === 0) {
-            return {
-                texto: "Sin stock",
-                color: "text-red-700",
-                fondo: "bg-red-50",
-                borde: "border-red-100",
-                punto: "bg-red-500",
-            };
-        }
-        if (piezas < 10) {
-            return {
-                texto: "Stock bajo",
-                color: "text-amber-700",
-                fondo: "bg-amber-50",
-                borde: "border-amber-100",
-                punto: "bg-amber-500",
-            };
-        }
+    const obtenerEstadoExistencia = (
+    stockActual: number,
+    stockMinimo: number
+) => {
+    if (stockActual <= 0) {
         return {
-            texto: "Disponible",
-            color: "text-emerald-700",
-            fondo: "bg-emerald-50",
-            borde: "border-emerald-100",
-            punto: "bg-emerald-500",
+            texto: "Sin stock",
+            color: "text-red-700",
+            fondo: "bg-red-50",
+            borde: "border-red-100",
+            punto: "bg-red-500",
         };
+    }
+
+    if (stockActual <= stockMinimo) {
+        return {
+            texto: "Stock bajo",
+            color: "text-amber-700",
+            fondo: "bg-amber-50",
+            borde: "border-amber-100",
+            punto: "bg-amber-500",
+        };
+    }
+
+    return {
+        texto: "Disponible",
+        color: "text-emerald-700",
+        fondo: "bg-emerald-50",
+        borde: "border-emerald-100",
+        punto: "bg-emerald-500",
+    };
+};
+
+    const pluralizarUnidad = (unidad: string) => {
+        switch (unidad) {
+            case "pieza":
+                return "piezas";
+            case "rollo":
+                return "rollos";
+            case "caja":
+                return "cajas";
+            case "bulto":
+                return "bultos";
+            case "kg":
+                return "kg";
+            default:
+                return unidad;
+        }
     };
 
     return (
@@ -219,7 +244,10 @@ export default function Productos() {
                             ) : (
                                 <div className="divide-y divide-gray-100">
                                     {productosFiltrados.map((p) => {
-                                        const estado = obtenerEstadoExistencia(p.piezas);
+                                        const estado = obtenerEstadoExistencia(
+                                            p.stock_actual,
+                                            p.stock_minimo
+                                        );
 
                                         return (
                                             <div
@@ -243,7 +271,11 @@ export default function Productos() {
                                                         className={`shrink-0 rounded-xl border px-3 py-2 text-center ${estado.fondo} ${estado.borde}`}
                                                     >
                                                         <p className={`text-lg font-bold leading-none ${estado.color}`}>
-                                                            {p.piezas}
+                                                            {p.stock_actual}
+                                                        </p>
+
+                                                        <p className={`mt-1 text-[10px] font-semibold ${estado.color}`}>
+                                                            {pluralizarUnidad(p.unidad_stock)}
                                                         </p>
                                                         <p className={`mt-1 text-[10px] font-semibold ${estado.color}`}>
                                                             {estado.texto}
@@ -382,7 +414,10 @@ export default function Productos() {
                                         </thead>
                                         <tbody className="divide-y divide-gray-100">
                                             {productosFiltrados.map((p) => {
-                                                const estado = obtenerEstadoExistencia(p.piezas);
+                                                const estado = obtenerEstadoExistencia(
+                                                    p.stock_actual,
+                                                    p.stock_minimo
+                                                );
 
                                                 return (
                                                     <tr
@@ -422,7 +457,7 @@ export default function Productos() {
                                                         <td className="px-5 py-4 text-center">
                                                             <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${estado.fondo} ${estado.borde} ${estado.color}`}>
                                                                 <span className={`h-1.5 w-1.5 rounded-full ${estado.punto}`}/>
-                                                                {p.piezas}
+                                                                {p.stock_actual} {pluralizarUnidad(p.unidad_stock)}
                                                             </span>
                                                         </td>
                                                         <td className="px-5 py-4 text-center">

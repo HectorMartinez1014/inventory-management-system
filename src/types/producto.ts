@@ -11,12 +11,13 @@ export type Producto = {
     precio: number;
     usa_impuesto: boolean;
     cantidad?: number;
-    unidad_stock: "pieza" | "rollo" | "kg";
+    unidad_stock: "pieza" | "rollo" | "kg" | "caja" | "bulto";
     unidad_compra:
         | "pieza"
         | "caja"
         | "bulto"
         | "kg"
+        | "rollo"
         | null;
 
     factor_compra: number;
@@ -25,4 +26,7 @@ export type Producto = {
 
     producto_base?: ProductoBase | null;
     producto_base_nombre: string | null;
+    stock_minimo?: number;
+    stock_objetivo?: number;
+    stock_actual: number;
 };

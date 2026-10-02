@@ -7,4 +7,5 @@ export type PrecioProveedor = {
     producto: {
         nombre: string;
     } | null;
+    proveedor: string;
 };

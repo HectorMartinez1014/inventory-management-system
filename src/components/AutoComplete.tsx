@@ -60,7 +60,7 @@ export default function Autocomplete<T>({ items, value, onChange, getLabel, plac
             <input
                 value={texto}
                 placeholder={placeholder}
-                className="w-full border rounded-lg p-2"
+                className="mt-1 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                 onChange={(e) => {
                     setTexto(e.target.value);
                     setAbierto(true);
@@ -74,7 +74,7 @@ export default function Autocomplete<T>({ items, value, onChange, getLabel, plac
                 value &&
                 <button
                     type="button"
-                    className="absolute right-3 top-2 text-gray-400 hover:text-red-500 cursor-pointer"
+                    className="absolute right-3 top-3.5 text-gray-400 hover:text-red-500 cursor-pointer"
                     onClick={() => {
                         onChange(null);
                         setTexto("");

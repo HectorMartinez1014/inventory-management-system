@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, ShoppingCart, ClipboardList, Truck, List, ShieldUser, ShoppingBag  } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingCart, ClipboardList, Truck, List, ShieldUser, ShoppingBag, NotebookTabs  } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useNavigate, NavLink, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -185,6 +185,19 @@ export default function Sidebar({open, onClose}: Props) {
                     >
                         <Truck size={20} />
                         Proveedores
+                    </NavLink>
+                    <NavLink to="/pedidos-bodega" 
+                        onClick={(event) => manejarNavegacion(event, "/pedidos-bodega")}
+                        className={({ isActive }) => 
+                            `flex items-center gap-2 p-2 rounded ${
+                                isActive
+                                    ?"bg-blue-600 text-white"
+                                    :"hover:bg-gray-700 text-gray-300"
+                            }`
+                        }
+                    >
+                        <NotebookTabs size={20} />
+                        Pedidos Bodega
                     </NavLink>
                     <NavLink to="/productos" 
                         onClick={(event) => manejarNavegacion(event, "/productos")}

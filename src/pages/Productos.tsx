@@ -76,37 +76,37 @@ export default function Productos() {
     );
 
     const obtenerEstadoExistencia = (
-    stockActual: number,
-    stockMinimo: number
-) => {
-    if (stockActual <= 0) {
-        return {
-            texto: "Sin stock",
-            color: "text-red-700",
-            fondo: "bg-red-50",
-            borde: "border-red-100",
-            punto: "bg-red-500",
-        };
-    }
+        stockActual: number,
+        stockMinimo: number
+    ) => {
+        if (stockActual <= 0) {
+            return {
+                texto: "Sin stock",
+                color: "text-red-700",
+                fondo: "bg-red-50",
+                borde: "border-red-100",
+                punto: "bg-red-500",
+            };
+        }
 
-    if (stockActual <= stockMinimo) {
-        return {
-            texto: "Stock bajo",
-            color: "text-amber-700",
-            fondo: "bg-amber-50",
-            borde: "border-amber-100",
-            punto: "bg-amber-500",
-        };
-    }
+        if (stockActual <= stockMinimo) {
+            return {
+                texto: "Stock bajo",
+                color: "text-amber-700",
+                fondo: "bg-amber-50",
+                borde: "border-amber-100",
+                punto: "bg-amber-500",
+            };
+        }
 
-    return {
-        texto: "Disponible",
-        color: "text-emerald-700",
-        fondo: "bg-emerald-50",
-        borde: "border-emerald-100",
-        punto: "bg-emerald-500",
+        return {
+            texto: "Disponible",
+            color: "text-emerald-700",
+            fondo: "bg-emerald-50",
+            borde: "border-emerald-100",
+            punto: "bg-emerald-500",
+        };
     };
-};
 
     const pluralizarUnidad = (unidad: string) => {
         switch (unidad) {

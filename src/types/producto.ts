@@ -26,7 +26,7 @@ export type Producto = {
 
     producto_base?: ProductoBase | null;
     producto_base_nombre: string | null;
-    stock_minimo?: number;
+    stock_minimo: number;
     stock_objetivo?: number;
     stock_actual: number;
 };

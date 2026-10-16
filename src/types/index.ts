@@ -17,4 +17,5 @@ export * from "./stockBodega";
 export * from "./historialMovimiento";
 export * from "./propuestaCompra";
 export * from "./detalleListaCompra";
-export * from "./historialListasCompra"
+export * from "./historialListasCompra";
+export * from "./pedidoBodega"

@@ -18,6 +18,7 @@ import ListasCompras from "./pages/ListasCompra";
 import HistorialListasCompra from "./pages/HistorialListasCompra";
 import { NavigationGuardProvider } from "./context/NavigationGuardProvider";
 import PedidosBodega from "./pages/PedidosBodega";
+import GananciasMensuales from "./pages/GananciasMensuales";
 
 function App() {
     return (
@@ -55,6 +56,7 @@ function App() {
                     <Route path="/listas-compra" element={<ListasCompras/>}/>
                     <Route path="/listas-compra/historial-listas-compra" element={<HistorialListasCompra/>}/>
                     <Route path="/pedidos-bodega" element={<PedidosBodega/>}/>
+                    <Route path="/ganancias-mensuales" element={<GananciasMensuales/>}/>
                   </Routes>
                 </Layout>
               }

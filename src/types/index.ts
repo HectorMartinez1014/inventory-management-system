@@ -18,4 +18,7 @@ export * from "./historialMovimiento";
 export * from "./propuestaCompra";
 export * from "./detalleListaCompra";
 export * from "./historialListasCompra";
-export * from "./pedidoBodega"
+export * from "./pedidoBodega";
+export * from "./gananciaMensual";
+export * from "./formularioGanancia";
+export * from "./registroSucursal";

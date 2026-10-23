@@ -613,193 +613,6 @@ export default function GananciasMensuales() {
 
                 </div>
 
-                <div className="mb-6 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-                    <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                                <Receipt size={20} />
-                            </div>
-                            <div>
-                                <h2 className="font-bold text-gray-900">Gastos del mes</h2>
-                                <p className="text-sm text-gray-500">
-                                    Pagos de {obtenerNombreMes(mes)} de {anio}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                            {sucursales.map((sucursal) => (
-                                <button
-                                    key={sucursal.id}
-                                    type="button"
-                                    onClick={() => abrirNuevoGasto(sucursal)}
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 text-sm font-semibold text-white transition hover:bg-blue-700 cursor-pointer"
-                                >
-                                    <Plus size={16} />
-                                    <span className="hidden sm:inline">Agregar gasto · </span>
-                                    {sucursal.nombre}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {gastos.length === 0 ? (
-                        <div className="flex flex-col items-center px-5 py-10 text-center">
-                            <Receipt size={30} className="text-gray-300" />
-                            <h3 className="mt-3 font-semibold text-gray-800">
-                                Sin gastos registrados
-                            </h3>
-                            <p className="mt-1 max-w-sm text-sm text-gray-500">
-                                Agrega la renta, electricidad y otros pagos para conocer la
-                                ganancia después de gastos.
-                            </p>
-                        </div>
-                    ) : (
-                        <>
-                            <div className="divide-y divide-gray-100 md:hidden">
-                                {gastos.map((gasto) => {
-                                    const sucursal = sucursales.find(
-                                        (item) => item.id === gasto.sucursal_id
-                                    )
-
-                                    return (
-                                        <div key={gasto.id} className="p-4">
-                                            <div className="flex items-start gap-3">
-                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-gray-500">
-                                                    {gasto.categoria === "Renta" ? (
-                                                        <House size={19} />
-                                                    ) : gasto.categoria === "Electricidad" ? (
-                                                        <Zap size={19} />
-                                                    ) : gasto.categoria === "Internet" ? (
-                                                        <Wifi size={19} />
-                                                    ) : (
-                                                        <Receipt size={19} />
-                                                    )}
-                                                </div>
-
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="font-semibold text-gray-900">
-                                                        {gasto.concepto}
-                                                    </p>
-                                                    <p className="mt-0.5 text-xs text-gray-500">
-                                                        {sucursal?.nombre ?? "Sucursal"} · {formatearFecha(gasto.fecha)}
-                                                    </p>
-                                                    <span className="mt-2 inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
-                                                        {gasto.categoria}
-                                                    </span>
-                                                </div>
-
-                                                <p className="shrink-0 text-sm font-bold text-gray-900">
-                                                    {formatearMoneda(Number(gasto.importe))}
-                                                </p>
-                                            </div>
-
-                                            {gasto.observaciones && (
-                                                <p className="mt-3 text-sm text-gray-500">
-                                                    {gasto.observaciones}
-                                                </p>
-                                            )}
-
-                                            <div className="mt-3 flex justify-end gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => abrirEdicionGasto(gasto)}
-                                                    className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-                                                >
-                                                    <Pencil size={14} /> Editar
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setGastoEliminando(gasto)}
-                                                    className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
-                                                >
-                                                    <Trash2 size={14} /> Eliminar
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )
-                                })}
-                            </div>
-
-                            <div className="hidden overflow-x-auto md:block">
-                                <table className="w-full">
-                                    <thead className="border-b border-gray-200 bg-gray-50">
-                                        <tr>
-                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500">Fecha</th>
-                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500">Concepto</th>
-                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500">Sucursal</th>
-                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500">Categoría</th>
-                                            <th className="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-500">Importe</th>
-                                            <th className="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-500">Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-100">
-                                        {gastos.map((gasto) => {
-                                            const sucursal = sucursales.find(
-                                                (item) => item.id === gasto.sucursal_id
-                                            )
-
-                                            return (
-                                                <tr key={gasto.id} className="hover:bg-gray-50/70">
-                                                    <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
-                                                        {formatearFecha(gasto.fecha)}
-                                                    </td>
-                                                    <td className="px-5 py-4">
-                                                        <p className="font-semibold text-gray-800">{gasto.concepto}</p>
-                                                        {gasto.observaciones && (
-                                                            <p className="mt-1 max-w-xs truncate text-xs text-gray-500">
-                                                                {gasto.observaciones}
-                                                            </p>
-                                                        )}
-                                                    </td>
-                                                    <td className="px-5 py-4 text-sm text-gray-600">
-                                                        {sucursal?.nombre ?? "—"}
-                                                    </td>
-                                                    <td className="px-5 py-4 text-sm text-gray-600">
-                                                        {gasto.categoria}
-                                                    </td>
-                                                    <td className="px-5 py-4 text-right font-semibold text-gray-800">
-                                                        {formatearMoneda(Number(gasto.importe))}
-                                                    </td>
-                                                    <td className="px-5 py-4">
-                                                        <div className="flex justify-end gap-2">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => abrirEdicionGasto(gasto)}
-                                                                aria-label="Editar gasto"
-                                                                className="cursor-pointer rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-blue-50 hover:text-blue-700"
-                                                            >
-                                                                <Pencil size={15} />
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setGastoEliminando(gasto)}
-                                                                aria-label="Eliminar gasto"
-                                                                className="cursor-pointer rounded-lg border border-red-100 p-2 text-red-600 hover:bg-red-50"
-                                                            >
-                                                                <Trash2 size={15} />
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            )
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50/70 px-4 py-3 sm:px-5">
-                                <span className="text-sm font-medium text-gray-500">
-                                    Total de gastos
-                                </span>
-                                <span className="text-lg font-bold text-gray-900">
-                                    {formatearMoneda(totalGastos)}
-                                </span>
-                            </div>
-                        </>
-                    )}
-                </div>
-
                 <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
 
                     <div>
@@ -1030,6 +843,195 @@ export default function GananciasMensuales() {
                         </>
                     )}
                 </div>
+
+                <div className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+                    <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                        <div className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                                <Receipt size={20} />
+                            </div>
+                            <div>
+                                <h2 className="font-bold text-gray-900">Gastos del mes</h2>
+                                <p className="text-sm text-gray-500">
+                                    Pagos de {obtenerNombreMes(mes)} de {anio}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                            {sucursales.map((sucursal) => (
+                                <button
+                                    key={sucursal.id}
+                                    type="button"
+                                    onClick={() => abrirNuevoGasto(sucursal)}
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 text-sm font-semibold text-white transition hover:bg-blue-700 cursor-pointer"
+                                >
+                                    <Plus size={16} />
+                                    <span className="hidden sm:inline">Agregar gasto · </span>
+                                    {sucursal.nombre}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {gastos.length === 0 ? (
+                        <div className="flex flex-col items-center px-5 py-10 text-center">
+                            <Receipt size={30} className="text-gray-300" />
+                            <h3 className="mt-3 font-semibold text-gray-800">
+                                Sin gastos registrados
+                            </h3>
+                            <p className="mt-1 max-w-sm text-sm text-gray-500">
+                                Agrega la renta, electricidad y otros pagos para conocer la
+                                ganancia después de gastos.
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="divide-y divide-gray-100 md:hidden">
+                                {gastos.map((gasto) => {
+                                    const sucursal = sucursales.find(
+                                        (item) => item.id === gasto.sucursal_id
+                                    )
+
+                                    return (
+                                        <div key={gasto.id} className="p-4">
+                                            <div className="flex items-start gap-3">
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-gray-500">
+                                                    {gasto.categoria === "Renta" ? (
+                                                        <House size={19} />
+                                                    ) : gasto.categoria === "Electricidad" ? (
+                                                        <Zap size={19} />
+                                                    ) : gasto.categoria === "Internet" ? (
+                                                        <Wifi size={19} />
+                                                    ) : (
+                                                        <Receipt size={19} />
+                                                    )}
+                                                </div>
+
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="font-semibold text-gray-900">
+                                                        {gasto.concepto}
+                                                    </p>
+                                                    <p className="mt-0.5 text-xs text-gray-500">
+                                                        {sucursal?.nombre ?? "Sucursal"} · {formatearFecha(gasto.fecha)}
+                                                    </p>
+                                                    <span className="mt-2 inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                                                        {gasto.categoria}
+                                                    </span>
+                                                </div>
+
+                                                <p className="shrink-0 text-sm font-bold text-gray-900">
+                                                    {formatearMoneda(Number(gasto.importe))}
+                                                </p>
+                                            </div>
+
+                                            {gasto.observaciones && (
+                                                <p className="mt-3 text-sm text-gray-500">
+                                                    {gasto.observaciones}
+                                                </p>
+                                            )}
+
+                                            <div className="mt-3 flex justify-end gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => abrirEdicionGasto(gasto)}
+                                                    className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+                                                >
+                                                    <Pencil size={14} /> Editar
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setGastoEliminando(gasto)}
+                                                    className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+                                                >
+                                                    <Trash2 size={14} /> Eliminar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+
+                            <div className="hidden overflow-x-auto md:block">
+                                <table className="w-full">
+                                    <thead className="border-b border-gray-200 bg-gray-50">
+                                        <tr>
+                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500">Fecha</th>
+                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500">Concepto</th>
+                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500">Sucursal</th>
+                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500">Categoría</th>
+                                            <th className="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-500">Importe</th>
+                                            <th className="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-500">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                        {gastos.map((gasto) => {
+                                            const sucursal = sucursales.find(
+                                                (item) => item.id === gasto.sucursal_id
+                                            )
+
+                                            return (
+                                                <tr key={gasto.id} className="hover:bg-gray-50/70">
+                                                    <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
+                                                        {formatearFecha(gasto.fecha)}
+                                                    </td>
+                                                    <td className="px-5 py-4">
+                                                        <p className="font-semibold text-gray-800">{gasto.concepto}</p>
+                                                        {gasto.observaciones && (
+                                                            <p className="mt-1 max-w-xs truncate text-xs text-gray-500">
+                                                                {gasto.observaciones}
+                                                            </p>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-5 py-4 text-sm text-gray-600">
+                                                        {sucursal?.nombre ?? "—"}
+                                                    </td>
+                                                    <td className="px-5 py-4 text-sm text-gray-600">
+                                                        {gasto.categoria}
+                                                    </td>
+                                                    <td className="px-5 py-4 text-right font-semibold text-gray-800">
+                                                        {formatearMoneda(Number(gasto.importe))}
+                                                    </td>
+                                                    <td className="px-5 py-4">
+                                                        <div className="flex justify-end gap-2">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => abrirEdicionGasto(gasto)}
+                                                                aria-label="Editar gasto"
+                                                                className="cursor-pointer rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-blue-50 hover:text-blue-700"
+                                                            >
+                                                                <Pencil size={15} />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setGastoEliminando(gasto)}
+                                                                aria-label="Eliminar gasto"
+                                                                className="cursor-pointer rounded-lg border border-red-100 p-2 text-red-600 hover:bg-red-50"
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50/70 px-4 py-3 sm:px-5">
+                                <span className="text-sm font-medium text-gray-500">
+                                    Total de gastos
+                                </span>
+                                <span className="text-lg font-bold text-gray-900">
+                                    {formatearMoneda(totalGastos)}
+                                </span>
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                
             </div>
             {sucursalSeleccionada && (
                 <div

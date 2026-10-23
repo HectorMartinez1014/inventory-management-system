@@ -92,7 +92,7 @@ export default function ModalDetalleProveedor({ open, onClose, proveedor }: Prop
     if (!open || !proveedor) return null;
 
     return (
-        <>
+        <div>
         <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
             onClick={(e) => {
@@ -274,6 +274,6 @@ export default function ModalDetalleProveedor({ open, onClose, proveedor }: Prop
                     setProductoHistorial(null);
                 }}
             />
-        </>
+        </div>
     )
 }

@@ -316,8 +316,6 @@ export default function Listas() {
                         </p>
                     </div>
                 </section>
-
-                {/* Navegación por pestañas */}
                 <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="border-b border-slate-200 px-4 pt-3 sm:px-6">
                         <nav className="flex gap-6" aria-label="Secciones de bodega">

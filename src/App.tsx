@@ -19,6 +19,8 @@ import HistorialListasCompra from "./pages/HistorialListasCompra";
 import { NavigationGuardProvider } from "./context/NavigationGuardProvider";
 import PedidosBodega from "./pages/PedidosBodega";
 import GananciasMensuales from "./pages/GananciasMensuales";
+import RecuperarContrasena from "./pages/RecuperarContrasena";
+import RestablecerContrasena from "./pages/RestablecerContrasena";
 
 function App() {
     return (
@@ -36,6 +38,8 @@ function App() {
           />
           <NavigationGuardProvider>
           <Routes>
+            <Route path="/recuperar-contrasena" element={<RecuperarContrasena/>}/>
+            <Route path="/restablecer-contrasena" element={<RestablecerContrasena/>}/>
             <Route path="/login" element={<Login />} />
             <Route path="/*"
               element={

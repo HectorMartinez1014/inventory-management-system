@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Search, Package, AlertTriangle, XCircle, Eye, History } from "lucide-react";
+import { Search, Package, AlertTriangle, XCircle, Eye, History, Store,  PackageCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import { supabase } from "../lib/supabase";
 import type { StockBodega } from "../types";
 import ModalDetalleInventario from "../components/modalDetalleInventario";
 import ModalAjusteInventario from "../components/modalAjusteInventario";
 import ModalHistorialMovimientos from "../components/modalHistorialMovimientos";
+import ModalProveedoresProducto from "../components/modalProveedoresProductos";
 
 export default function Inventario() {
     const [productos, setProductos] = useState<StockBodega[]>([]);
@@ -16,6 +17,11 @@ export default function Inventario() {
     const [modalDetalle, setModalDetalle] = useState(false);
     const [productoAjuste, setProductoAjuste] = useState<StockBodega | null>(null);
     const [historialOpen, setHistorialOpen] = useState(false);
+    const [proveedores, setProveedores] = useState< { id: number; nombre: string }[] >([]);
+    const [filtroProveedor, setFiltroProveedor] = useState("todos");
+    const [productosProveedor, setProductosProveedor] = useState<number[]>([]);
+    const [modalProveedores, setModalProveedores] = useState(false);
+    const [productosProveedores, setProductosProveedores] = useState<StockBodega | null>(null);
 
     const abrirDetalle = (productoId: number) => {
         setProductoSeleccionado(productoId);
@@ -63,8 +69,12 @@ export default function Inventario() {
             (filtroEstado === "agotado" && agotado) ||
             (filtroEstado === "bajo" && bajo) ||
             (filtroEstado === "normal" && !agotado && !bajo);
+        
+        const coincideProveedor =
+            filtroProveedor === "todos" ||
+            productosProveedor.includes(producto.id);
 
-        return coincideBusqueda && coincideEstado;
+        return coincideBusqueda && coincideEstado && coincideProveedor;
     });
 
     const productosActivos = productos.filter(
@@ -86,6 +96,63 @@ export default function Inventario() {
             maximumFractionDigits: 2,
         });
     };
+
+    useEffect(() => {
+        const cargarProveedores = async () => {
+            const { data, error } = await supabase
+                .from("proveedores")
+                .select("id, nombre")
+                .eq("activo", true)
+                .order("nombre", { ascending: true });
+
+            if (error) {
+                console.error("Error al cargar proveedores", error);
+                toast.error("No se pudieron cargar los proveedores");
+                return;
+            }
+            setProveedores(data ?? []);
+        };
+        void cargarProveedores();
+    }, []);
+
+    useEffect(() => {
+        let cancelado = false;
+
+        const cargarProductosProveedor = async () => {
+            if (filtroProveedor === "todos") {
+                setProductosProveedor([]);
+                return;
+            }
+            const proveedorId = Number(filtroProveedor);
+
+            if (!Number.isInteger(proveedorId)) {
+                setProductosProveedor([]);
+                return;
+            }
+            setProductosProveedor([]);
+
+            const { data, error } = await supabase
+                .from("precios_proveedores_productos")
+                .select("producto_id")
+                .eq("proveedor_id", proveedorId);
+
+            if (cancelado) return;
+
+            if (error) {
+                console.error("Error al filtrar los productos por proveedor:", error);
+                toast.error("No se pudieron filtrar los productos");
+                return;
+            }
+            setProductosProveedor([
+                ...new Set((data ?? []).map((item) => item.producto_id)),
+            ]);
+        };
+
+        void cargarProductosProveedor();
+        return () => {
+            cancelado = true;
+        };
+    }, [filtroProveedor])
 
 
     return (
@@ -216,6 +283,21 @@ export default function Inventario() {
                                 <option value="normal">Stock normal</option>
                                 <option value="bajo">Stock bajo</option>
                                 <option value="agotado">Agotados</option>
+                            </select>
+                        </div>
+                        <div className="w-full lg:w-60">
+                            <label className="mb-1.5 block text-sm font-medium text-gray-600">Proveedor</label>
+                            <select
+                                value={filtroProveedor}
+                                onChange={(e) => setFiltroProveedor(e.target.value)}
+                                className="w-full cursor-pointer rounded-xl border border-gray-200 bg-white p-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                            >
+                                <option value="todos">Todos los proveedores</option>
+                                {proveedores.map((proveedor) => (
+                                    <option key={proveedor.id} value={String(proveedor.id)}>
+                                        {proveedor.nombre}
+                                    </option>
+                                ))}
                             </select>
                         </div>
                     </div>
@@ -350,9 +432,22 @@ export default function Inventario() {
                                                     <td className="px-5 py-4 text-center">
                                                         <button
                                                             type="button"
-                                                            onClick={() => setProductoAjuste(producto)}
-                                                            className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
+                                                            onClick={() => {
+                                                                setProductosProveedores(producto);
+                                                                setModalProveedores(true);
+                                                            }}
+                                                            title="Consultar proveedores y precios"
+                                                            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-100 lg:mr-2 mb-2"
                                                         >
+                                                            <Store size={15}/>
+                                                            Precios
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setProductoAjuste(producto)}
+                                                            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-black px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-700"
+                                                        >
+                                                            <PackageCheck size={15}/>
                                                             Ajustar
                                                         </button>
                                                     </td>
@@ -426,21 +521,36 @@ export default function Inventario() {
                                                     </p>
                                                 </div>
                                             </div>
-                                            <div className="mt-4 flex gap-2 border-t border-gray-100 pt-3">
+                                            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-gray-100 pt-3">
                                                 <button
                                                     type="button"
                                                     onClick={() => abrirDetalle(producto.id)}
-                                                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                                                    className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                                                 >
                                                     <Eye size={16} />
                                                     Ver detalle
                                                 </button>
+
                                                 <button
                                                     type="button"
                                                     onClick={() => setProductoAjuste(producto)}
-                                                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gray-900 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800"
+                                                    className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-gray-900 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800"
                                                 >
+                                                    <PackageCheck size={15} />
                                                     Ajustar
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setProductosProveedores(producto);
+                                                        setModalProveedores(true);
+                                                    }}
+                                                    title="Consultar proveedores y precios"
+                                                    className="col-span-2 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm font-medium text-blue-700 transition hover:bg-blue-100"
+                                                >
+                                                    <Store size={15} />
+                                                    Consultar proveedores y precios
                                                 </button>
                                             </div>
                                         </div>
@@ -471,6 +581,14 @@ export default function Inventario() {
             <ModalHistorialMovimientos
                 open={historialOpen}
                 onClose={() => setHistorialOpen(false)}
+            />
+            <ModalProveedoresProducto
+                open={modalProveedores}
+                producto={productosProveedores}
+                onClose={() => {
+                    setModalProveedores(false);
+                    setProductosProveedores(null);
+                }}
             />
         </div>
     );

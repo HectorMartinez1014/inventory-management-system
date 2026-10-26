@@ -407,30 +407,30 @@ export default function TraspasosSucursal({
                                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                                         <div className="min-w-0 flex-1 space-y-3">
                                             <div className="flex flex-wrap items-center gap-2">
-    <span className="text-sm font-bold text-slate-900">
-        Traspaso #
-        {String(traspaso.id).padStart(3, "0")}
-    </span>
+                                                <span className="text-sm font-bold text-slate-900">
+                                                    Traspaso #
+                                                    {String(traspaso.id).padStart(3, "0")}
+                                                </span>
 
-    {esTraspasoDeHoy(traspaso.creado_en) && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
-            <Clock3 size={12} />
-            HOY
-        </span>
-    )}
+                                                {esTraspasoDeHoy(traspaso.creado_en) && (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
+                                                        <Clock3 size={12} />
+                                                        HOY
+                                                    </span>
+                                                )}
 
-    <span
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${estiloEstado(traspaso.estado)}`}
-    >
-        {traspaso.estado === "recibido" ? (
-            <CheckCircle2 size={13} />
-        ) : traspaso.estado === "enviado" ? (
-            <Clock3 size={13} />
-        ) : null}
+                                                <span
+                                                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${estiloEstado(traspaso.estado)}`}
+                                                >
+                                                    {traspaso.estado === "recibido" ? (
+                                                        <CheckCircle2 size={13} />
+                                                    ) : traspaso.estado === "enviado" ? (
+                                                        <Clock3 size={13} />
+                                                    ) : null}
 
-        {estados[traspaso.estado] ?? traspaso.estado}
-    </span>
-</div>
+                                                    {estados[traspaso.estado] ?? traspaso.estado}
+                                                </span>
+                                            </div>
 
                                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                                                 <div className="flex min-w-0 items-center gap-2">

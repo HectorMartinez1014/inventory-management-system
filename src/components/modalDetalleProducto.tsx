@@ -6,6 +6,7 @@ import { Plus, X, Package, Ruler, Settings2, ReceiptText, Tags, Truck } from "lu
 import Autocomplete from "./AutoComplete";
 import ModalNuevoProductoBase from "./modalNuevoProductoBase";
 import ModalConversion from "./modalConversion";
+import ModalDecisionConversion from "./modalDecisionConversion";
 
 type Props = {
     producto: Producto;
@@ -33,6 +34,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
     const [factorConversionInput, setFactorConversionInput] = useState("");
 
     const [preparandoConversion, setPreparandoConversion] = useState(false);
+    const [modalDecisionConversion, setModalDecisionConversion] = useState(false);
 
 
     const mapProductoToForm = (producto: Producto) => ({
@@ -126,6 +128,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
         }
     };
 
+    
     const prepararConversion = async (
         nuevaUnidad: Producto["unidad_stock"]
     ) => {
@@ -133,6 +136,10 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
             setForm((actual) => ({
                 ...actual,
                 unidad_stock: nuevaUnidad,
+                factor_compra:
+                    actual.unidad_compra === nuevaUnidad
+                        ? 1
+                        : actual.factor_compra,
             }));
 
             return;
@@ -155,66 +162,30 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
 
             const stock = Number(data.stock_actual ?? 0);
 
-            if (stock === 0) {
-                setForm((actual) => ({
-                    ...actual,
-                    unidad_stock: nuevaUnidad,
-                }));
-
-                return;
-            }
-
             setStockActual(stock);
             setStockConvertido(0);
             setSobranteConversion(0);
             setFactorConversionInput("");
             setUnidadConversionPendiente(nuevaUnidad);
-
-            if (
-                (producto.unidad_stock === "pieza" ||
-                    producto.unidad_stock === "rollo") &&
-                (nuevaUnidad === "caja" ||
-                    nuevaUnidad === "bulto") &&
-                producto.unidad_compra === nuevaUnidad
-            ) {
-                const factor = Number(producto.factor_compra ?? 1);
-
-                if (factor <= 0) {
-                    toast.error(
-                        "El factor de compra actual no es válido"
-                    );
-                    return;
-                }
-
-                const nuevoStock = Math.floor(stock / factor);
-                const sobrante = stock - nuevoStock * factor;
-
-                setStockConvertido(nuevoStock);
-                setSobranteConversion(sobrante);
-                setFactorConversionInput(String(factor));
-
+            if (stock === 0) {
                 setForm((actual) => ({
                     ...actual,
                     unidad_stock: nuevaUnidad,
-                    factor_compra: factor,
+                    factor_compra:
+                        actual.unidad_compra === nuevaUnidad
+                            ? 1
+                            : actual.factor_compra,
                 }));
 
-                setModalConversion(true);
-
+                setUnidadConversionPendiente(null);
                 return;
             }
-
-            setForm((actual) => ({
-                ...actual,
-                unidad_stock: nuevaUnidad,
-            }));
-
-            setModalConversion(true);
-
+            setModalDecisionConversion(true);
         } finally {
             setPreparandoConversion(false);
         }
     };
+
     
     const handleUpdate = async () => {
         if (loading) return;
@@ -266,11 +237,26 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
             };
 
             if (!unidadConvertida) {
+                const unidadesIguales =
+                    form.unidad_stock === form.unidad_compra;
+
+                const factorCompra = unidadesIguales
+                    ? 1
+                    : Number(form.factor_compra);
+
+                if (
+                    !unidadesIguales &&
+                    (!Number.isFinite(factorCompra) || factorCompra <= 0)
+                ) {
+                    toast.error(
+                        "El factor de compra debe ser un número mayor que cero"
+                    );
+                    return;
+                }
+
                 datosActualizacion.unidad_stock = form.unidad_stock;
                 datosActualizacion.unidad_compra = form.unidad_compra;
-                datosActualizacion.factor_compra = necesitaFactorCompra
-                    ? Number(form.factor_compra)
-                    : 1;
+                datosActualizacion.factor_compra = factorCompra;
             }
 
             const { data, error } = await supabase
@@ -609,6 +595,10 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                                                 setForm((actual) => ({
                                                     ...actual,
                                                     unidad_compra: nuevaUnidad,
+                                                    factor_compra:
+                                                        nuevaUnidad === actual.unidad_stock
+                                                            ? 1
+                                                            : actual.factor_compra,
                                                 }));
                                             }}
                                             className="w-full border border-gray-300 rounded-xl px-3 h-11 bg-white focus:ring-2 focus:ring-blue-200 focus:border-blue-500 outline-none cursor-pointer"
@@ -1007,6 +997,101 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                     />
                 )}
             </div>
+
+            
+            <ModalDecisionConversion
+                open={modalDecisionConversion}
+                unidadAnterior={producto.unidad_stock}
+                unidadNueva={
+                    unidadConversionPendiente ?? producto.unidad_stock
+                }
+                stockActual={stockActual}
+                onConvertir={() => {
+                    setModalDecisionConversion(false);
+
+                    const nuevaUnidad = unidadConversionPendiente;
+                    if (!nuevaUnidad) return;
+
+                    // Mantener el comportamiento especial que ya tienes.
+                    const conversionAutomatica =
+                        (producto.unidad_stock === "pieza" ||
+                            producto.unidad_stock === "rollo") &&
+                        (nuevaUnidad === "caja" || nuevaUnidad === "bulto") &&
+                        producto.unidad_compra === nuevaUnidad;
+
+                    if (conversionAutomatica) {
+                        const factor = Number(producto.factor_compra ?? 1);
+
+                        if (!Number.isFinite(factor) || factor <= 0) {
+                            toast.error("El factor de compra actual no es válido");
+                            setUnidadConversionPendiente(null);
+                            return;
+                        }
+
+                        const nuevoStock = Math.floor(stockActual / factor);
+                        const sobrante = stockActual - nuevoStock * factor;
+
+                        setStockConvertido(nuevoStock);
+                        setSobranteConversion(sobrante);
+                        setFactorConversionInput(String(factor));
+
+                        setForm((actual) => ({
+                            ...actual,
+                            unidad_stock: nuevaUnidad,
+                            factor_compra:
+                                actual.unidad_compra === nuevaUnidad
+                                    ? 1
+                                    : actual.factor_compra,
+                        }));
+                    } else {
+                        setStockConvertido(0);
+                        setSobranteConversion(0);
+                        setFactorConversionInput("");
+
+                        setForm((actual) => ({
+                            ...actual,
+                            unidad_stock: nuevaUnidad,
+                            factor_compra:
+                                actual.unidad_compra === nuevaUnidad
+                                    ? 1
+                                    : actual.factor_compra,
+                        }));
+                    }
+
+                    setModalConversion(true);
+                }}
+                onCambiarSinConvertir={() => {
+                    const nuevaUnidad = unidadConversionPendiente;
+
+                    if (!nuevaUnidad) return;
+
+                    setForm((actual) => ({
+                        ...actual,
+                        unidad_stock: nuevaUnidad,
+                        factor_compra:
+                            actual.unidad_compra === nuevaUnidad
+                                ? 1
+                                : actual.factor_compra,
+                    }));
+
+                    setModalDecisionConversion(false);
+                    setUnidadConversionPendiente(null);
+                    setStockActual(0);
+                    setStockConvertido(0);
+                    setSobranteConversion(0);
+                    setFactorConversionInput("");
+                }}
+                onClose={() => {
+                    setModalDecisionConversion(false);
+                    setUnidadConversionPendiente(null);
+                    setStockActual(0);
+                    setStockConvertido(0);
+                    setSobranteConversion(0);
+                    setFactorConversionInput("");
+                }}
+            />
+
+
             <ModalConversion
                 open={modalConversion}
                 titulo="Convertir unidad de inventario"

@@ -22,3 +22,5 @@ export * from "./pedidoBodega";
 export * from "./gananciaMensual";
 export * from "./formularioGanancia";
 export * from "./registroSucursal";
+export * from "./sucursalF";
+export * from "./formularioSucursal";

@@ -20,6 +20,8 @@ export default function ModalNuevaLista({abierto, onClose, onCreada} : Props) {
             const { data } = await supabase
                 .from("sucursales")
                 .select("id, nombre")
+                .neq("id", 1)
+                .eq("activo", true)
                 .order("nombre");
             setSucursales(data ?? []);
         };
@@ -90,7 +92,7 @@ export default function ModalNuevaLista({abierto, onClose, onCreada} : Props) {
                     onChange={(e) => 
                         setSucursalSeleccionada(Number(e.target.value))
                     }
-                    className="w-full border border-gray-300 bg-gray-50 rounded-2xl px-4 py-3 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="cursor-pointer w-full border border-gray-300 bg-gray-50 rounded-2xl px-4 py-3 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
                 >
                     <option value="">
                         Selecciona una sucursal

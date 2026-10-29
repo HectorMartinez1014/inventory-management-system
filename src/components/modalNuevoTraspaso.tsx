@@ -63,6 +63,8 @@ export default function ModalNuevoTraspaso({open, onClose, onCreate}: Props) {
                         supabase
                             .from("sucursales")
                             .select("id, nombre")
+                            .neq("id", 1)
+                            .eq("activo", true)
                             .order("nombre"),
                         supabase
                             .from("productos")

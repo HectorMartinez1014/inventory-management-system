@@ -142,6 +142,8 @@ export default function GananciasMensuales() {
                 await supabase
                     .from("sucursales")
                     .select("id, nombre")
+                    .neq("id", 1)
+                    .eq("activo", 1)
                     .order("nombre");
             if (errorSucursales) {
                 throw errorSucursales;

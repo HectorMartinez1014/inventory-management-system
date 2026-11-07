@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import ModalProducto from "../components/modalProducto";
 import { Pencil, Trash2, StickyNote, Laptop, History, Search, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useNavigationGuard } from "../context/useNavigationGuard";
 
 export default function Compras() {
     const [items, setItems] = useState<ItemCompra[]>([]);
@@ -29,6 +30,7 @@ export default function Compras() {
     const [busquedaProducto, setBusquedaProducto] = useState("");
     const [modalBuscarOpen, setModalBuscarOpen] = useState(false);
     const inputBuscarProductoRef = useRef<HTMLInputElement>(null);
+    const { setHayCambiosSinGuardar } = useNavigationGuard();
     const inputProveedorRef = useRef<HTMLSelectElement>(null);
     const navigate = useNavigate();
 
@@ -341,6 +343,14 @@ export default function Compras() {
     };
 
     useEffect(() => {
+        setHayCambiosSinGuardar(items.length > 0);
+
+        return () => {
+            setHayCambiosSinGuardar(false);
+        };
+    }, [items.length, setHayCambiosSinGuardar]);
+
+    useEffect(() => {
         const manejarAtajos = (event: KeyboardEvent) => {
             if (event.key === "F11") {
                 event.preventDefault();
@@ -371,19 +381,19 @@ export default function Compras() {
     }, [items.length]);
 
     useEffect(() => {
-    if (items.length === 0) return;
+        if (items.length === 0) return;
 
-    const advertirSalida = (event: BeforeUnloadEvent) => {
-        event.preventDefault();
-        event.returnValue = "";
-    };
+        const advertirSalida = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = "";
+        };
 
-    window.addEventListener("beforeunload", advertirSalida);
+        window.addEventListener("beforeunload", advertirSalida);
 
-    return () => {
-        window.removeEventListener("beforeunload", advertirSalida);
-    };
-}, [items.length]);
+        return () => {
+            window.removeEventListener("beforeunload", advertirSalida);
+        };
+    }, [items.length]);
 
     return (
         <>

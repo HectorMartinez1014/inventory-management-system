@@ -21,14 +21,20 @@ export default function Sidebar({open, onClose}: Props) {
     const [ mostrarModalSalida, setMostrarModalSalida]  = useState(false);
     const [rutaPendiente, setRutaPendiente] = useState<string | null>(null);
 
+    const esCompra = location.pathname === "/compras";
+    const esListaCompra = location.pathname === "/listas-compra";
+    const requiereConfirmacion =
+        (esCompra || esListaCompra) && hayCambiosSinGuardar;
+
     const handleLogout = async () => {
-        if (location.pathname === "/listas-compra" && hayCambiosSinGuardar) {
+        if (requiereConfirmacion) {
             setRutaPendiente("/login");
             setMostrarModalSalida(true);
             return;
         }
+
         await supabase.auth.signOut();
-        navigate('/login');
+        navigate("/login");
     };
 
     const manejarNavegacion = (
@@ -37,7 +43,7 @@ export default function Sidebar({open, onClose}: Props) {
     ) => {
         event.preventDefault();
 
-        if (location.pathname === "/listas-compra" && hayCambiosSinGuardar) {
+        if (requiereConfirmacion) {
             setRutaPendiente(destino);
             setMostrarModalSalida(true);
             return;
@@ -52,12 +58,18 @@ export default function Sidebar({open, onClose}: Props) {
         setRutaPendiente(null);
     };
 
-    const salirSinGuardar = () => {
+    const salirSinGuardar = async () => {
         setHayCambiosSinGuardar(false);
         setMostrarModalSalida(false);
+
         if (rutaPendiente) {
+            if (rutaPendiente === "/login") {
+                await supabase.auth.signOut();
+            }
+
             navigate(rutaPendiente);
         }
+
         setRutaPendiente(null);
         onClose();
     };
@@ -253,36 +265,49 @@ export default function Sidebar({open, onClose}: Props) {
             </div>
         </div>
         {mostrarModalSalida && (
-            <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 p-4">
+            <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 p-4 ">
                 <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
                     <div className="flex items-start gap-4">
                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50">
-                            <ClipboardList size={22} className="text-amber-600"/>
+                            <ClipboardList size={22} className="text-amber-600" />
                         </div>
+
                         <div>
                             <h2 className="text-lg font-semibold text-gray-900">
-                                Tiene cambios sin guardar
+                                {esCompra
+                                    ? "Tienes una compra pendiente"
+                                    : "Tienes cambios sin guardar"}
                             </h2>
+
                             <p className="mt-1 text-sm leading-5 text-gray-500">
-                                Modificaste la lista de compra. Si sales ahora, podrías perder los cambios realizados.
+                                {esCompra
+                                    ? `Tienes ${" "} ${hayCambiosSinGuardar ? "productos" : "cambios"} en el carrito. Si sales ahora, perderás todos los artículos capturados. ¿Deseas continuar?`
+                                    : "Modificaste la lista de compra. Si sales ahora, podrías perder los cambios realizados."}
                             </p>
                         </div>
                     </div>
+
                     <div className="mt-6 space-y-2">
+                        {!esCompra && (
+                            <button
+                                type="button"
+                                onClick={() => void guardarYSalir()}
+                                className="flex w-full cursor-pointer items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                            >
+                                Guardar cambios y salir
+                            </button>
+                        )}
+
                         <button
                             type="button"
-                            onClick={() => void guardarYSalir()}
-                            className="flex w-full cursor-pointer items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            onClick={() => void salirSinGuardar()}
+                            className="flex w-full cursor-pointer items-center justify-center rounded-xl border border-red-200 bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700"
                         >
-                            Guardar cambios y salir
+                            {esCompra
+                                ? "Salir y descartar artículos"
+                                : "Salir sin guardar"}
                         </button>
-                        <button
-                            type="button"
-                            onClick={salirSinGuardar}
-                            className="flex w-full cursor-pointer items-baseline justify-center rounded-xl border border-red-200 bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700"
-                        >
-                            Salir sin guardar
-                        </button>
+
                         <button
                             type="button"
                             onClick={continuarEditando}

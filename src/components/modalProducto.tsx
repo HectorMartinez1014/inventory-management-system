@@ -78,6 +78,23 @@ export default function ModalProducto({
         }
     }, [open]);
 
+    useEffect(() => {
+        if (!open) return;
+
+        const manejarTecla = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                e.preventDefault();
+                onClose();
+            }
+        };
+
+        window.addEventListener("keydown", manejarTecla);
+
+        return () => {
+            window.removeEventListener("keydown", manejarTecla);
+        };
+    }, [open, onClose]);
+
     if (!open || !producto) return null;
     
     return (

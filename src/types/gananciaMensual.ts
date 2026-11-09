@@ -1,6 +1,7 @@
-export type GananciaMensual = {
+export interface GananciaMensual {
     id: number;
-    sucursal_id: number;
+    sucursal_id: number | null;
+    origen: "sucursal" | "tianguis";
     anio: number;
     mes: number;
     ventas_totales: number;

@@ -27,17 +27,18 @@ import { supabase } from "../lib/supabase"
 import type { FormularioGanancia, GananciaMensual, Sucursal, RegistroSucursal } from "../types"
 
 
-type GastoSucursal = {
-    id: number
-    sucursal_id: number
-    fecha: string
-    concepto: string
-    categoria: string
-    importe: number | string
-    observaciones: string | null
-    usuario_id: string | null
-    created_at: string
-    updated_at: string
+interface GastoSucursal  {
+    id: number;
+    sucursal_id: number | null;
+    origen: "sucursal" | "tianguis";
+    fecha: string;
+    concepto: string;
+    categoria: string;
+    importe: number | string;
+    observaciones: string | null;
+    usuario_id: string | null;
+    created_at: string;
+    updated_at: string;
 }
 
 type FormularioGasto = {
@@ -112,6 +113,8 @@ export default function GananciasMensuales() {
     const [guardandoGasto, setGuardandoGasto] = useState(false)
     const [gastoEliminando, setGastoEliminando] = useState<GastoSucursal | null>(null)
     const [eliminandoGasto, setEliminandoGasto] = useState(false)
+    const registroTianguis = registros.find((registro) => registro.origen === "tianguis");
+    const [esTianguis, setEsTianguis] = useState(false);
 
     const [formularioGasto, setFormularioGasto] = useState<FormularioGasto>({
         fecha: obtenerFechaActual(),
@@ -238,8 +241,22 @@ export default function GananciasMensuales() {
         })
 
     const abrirNuevo = (sucursal: Sucursal) => {
+        setEsTianguis(false);
         setSucursalSeleccionada(sucursal);
         setRegistroEditando(null);
+
+        setFormulario({
+            ventas_totales: "",
+            ganancia: "",
+            observaciones: "",
+        });
+    };
+
+    const abrirNuevoTianguis = () => {
+        setEsTianguis(true);
+        setSucursalSeleccionada(null);
+        setRegistroEditando(null);
+
         setFormulario({
             ventas_totales: "",
             ganancia: "",
@@ -248,6 +265,7 @@ export default function GananciasMensuales() {
     };
 
     const abrirEdicion = (sucursal: Sucursal, registro: GananciaMensual) => {
+        setEsTianguis(false);
         setSucursalSeleccionada(sucursal);
         setRegistroEditando(registro);
         setFormulario({
@@ -257,16 +275,28 @@ export default function GananciasMensuales() {
         });
     };
 
+    const abrirEdicionTianguis = (registro: GananciaMensual) => {
+        setEsTianguis(true);
+        setSucursalSeleccionada(null);
+        setRegistroEditando(registro);
+        setFormulario({
+            ventas_totales: String(registro.ventas_totales),
+            ganancia: String(registro.ganancia),
+            observaciones: registro.observaciones ?? "",
+        })
+    }
+
     const cerrarFormulario = () => {
         if (guardando) return;
 
         setSucursalSeleccionada(null);
         setRegistroEditando(null);
+        setEsTianguis(false);
     };
 
     const guardarRegistro = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!sucursalSeleccionada) return;
+        if (!esTianguis && !sucursalSeleccionada) return;
 
         const ventas = Number(formulario.ventas_totales);
         const ganancia = Number(formulario.ganancia);
@@ -302,6 +332,7 @@ export default function GananciasMensuales() {
                         ventas_totales: ventas,
                         ganancia,
                         observaciones: formulario.observaciones.trim() || null,
+                        origen: esTianguis ? "tianguis" : "sucursal",
                         updated_at: new Date().toISOString(),
                     })
                     .eq("id", registroEditando.id);
@@ -319,7 +350,8 @@ export default function GananciasMensuales() {
                 const { error } = await supabase
                     .from("ganancias_mensuales")
                     .insert({
-                        sucursal_id: sucursalSeleccionada.id,
+                        sucursal_id: esTianguis ? null : sucursalSeleccionada?.id,
+                        origen: esTianguis ? "tianguis" : "sucursal",
                         anio,
                         mes,
                         ventas_totales: ventas,
@@ -619,7 +651,7 @@ export default function GananciasMensuales() {
 
                     <div>
                         <h2 className="text-lg font-bold text-gray-900">
-                            Registro por sucursal
+                            Registro mensual
                         </h2>
                         <p className="mt-0.5 text-sm text-gray-500">
                             {obtenerNombreMes(mes)} de {anio}
@@ -635,6 +667,69 @@ export default function GananciasMensuales() {
                         Actualizar
                     </button>
                 </div>
+                
+                <div className="mb-4 overflow-hidden rounded-2xl border border-emerald-200 bg-white">
+                    <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                        <div className="flex items-center gap-3">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                                <Store size={21}/>
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-gray-900">
+                                    Tianguis
+                                </h3>
+                                <p className="mt-0.5 text-sm text-gray-500">
+                                    {registroTianguis
+                                        ? "Registro guardado para este mes"
+                                        : "Sin registro para este mes"
+                                    }
+                                </p>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 sm:min-w-64">
+                            <div className="rounded-xl bg-gray-50 p-3">
+                                <p className="text-xs font-medium text-gray-500">
+                                    Ventas
+                                </p>
+                                <p className="mt-1 text-sm font-bold text-gray-900">
+                                    {formatearMoneda(
+                                        Number(registroTianguis?.ventas_totales ?? 0)
+                                    )}
+                                </p>
+                            </div>
+                            <div className="rounded-xl bg-gray-50 p-3">
+                                <p className="text-xs font-medium text-gray-500">
+                                    Ganancia
+                                </p>
+                                <p className="mt-1 text-sm font-bold text-emerald-700">
+                                    {formatearMoneda(
+                                        Number(registroTianguis?.ganancia ?? 0)
+                                    )}
+                                </p>
+                            </div>
+                        </div>
+                        {registroTianguis ? (
+                            <button
+                                type="button"
+                                onClick={() => abrirEdicionTianguis(registroTianguis)}
+                                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 cursor-pointer"
+                            >
+                                <Pencil size={16}/>
+                                Editar
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={abrirNuevoTianguis}
+                                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 cursor-pointer"
+                            >
+                                <Plus size={16}/>
+                                Registrar Tianguis
+                            </button>
+                        )}
+                    </div>
+                </div>
+
                 <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white text-sm">
                     {cargando ? (
                         <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
@@ -845,6 +940,7 @@ export default function GananciasMensuales() {
                         </>
                     )}
                 </div>
+                
 
                 <div className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white">
                     <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
@@ -1035,7 +1131,7 @@ export default function GananciasMensuales() {
 
                 
             </div>
-            {sucursalSeleccionada && (
+            {(sucursalSeleccionada || esTianguis) && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
                     onMouseDown={(e) => {
@@ -1067,7 +1163,7 @@ export default function GananciasMensuales() {
                                     </h2>
                                 </div>
                                 <p className="mt-2 text-sm text-gray-500">
-                                    {sucursalSeleccionada.nombre} ·{" "}
+                                    {esTianguis ? "Tianguis" : sucursalSeleccionada?.nombre} ·{" "}
                                     {obtenerNombreMes(mes)} de {anio}
                                 </p>
                             </div>

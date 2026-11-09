@@ -265,7 +265,7 @@ export default function Sidebar({open, onClose}: Props) {
             </div>
         </div>
         {mostrarModalSalida && (
-            <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 p-4 ">
+            <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 p-4">
                 <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
                     <div className="flex items-start gap-4">
                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50">

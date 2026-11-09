@@ -337,7 +337,7 @@ export default function Dashboard() {
 
       let consultaGanancias = supabase
         .from("ganancias_mensuales")
-        .select("ventas_totales, ganancia")
+        .select("ventas_totales, ganancia, sucursal_id, origen")
         .eq("anio", anio)
         .eq("mes", mes);
 
@@ -347,13 +347,22 @@ export default function Dashboard() {
         .gte("fecha", inicioMes)
         .lt("fecha", finMes);
 
-      if (sucursalFinanzas !== "todas") {
+      if (sucursalFinanzas === "tianguis") {
+        consultaGanancias = consultaGanancias.eq("origen", "tianguis");
+      } else if (sucursalFinanzas !== "todas") {
         const idSucursal = Number(sucursalFinanzas);
 
-        consultaGanancias = consultaGanancias.eq("sucursal_id", idSucursal);
+        consultaGanancias = consultaGanancias
+          .eq("sucursal_id", idSucursal)
+          .eq("origen", "sucursal");
+
         consultaGastos = consultaGastos.eq("sucursal_id", idSucursal);
       } else {
-        consultaGanancias = consultaGanancias.neq("sucursal_id", 1);
+
+        consultaGanancias = consultaGanancias.or(
+          "sucursal_id.neq.1,sucursal_id.is.null"
+        );
+
         consultaGastos = consultaGastos.neq("sucursal_id", 1);
       }
       const [gananciasResult, gastosResult] = await Promise.all([
@@ -371,10 +380,13 @@ export default function Dashboard() {
         }),
         { ventas: 0, ganancia: 0, gastos: 0 }
       );
-      resumen.gastos = (gastosResult.data ?? []).reduce(
-        (total, gasto) => total + Number(gasto.importe ?? 0),
-        0
-      );
+      resumen.gastos =
+        sucursalFinanzas === "tianguis"
+          ? 0
+          : (gastosResult.data ?? []).reduce(
+              (total, gasto) => total + Number(gasto.importe ?? 0),
+              0
+            );
       setResumenFinanciero(resumen);
     } catch (err) {
       console.error("Error al cargar finanzas:", err);
@@ -484,7 +496,7 @@ export default function Dashboard() {
 
       let consultaGanancias = supabase
         .from("ganancias_mensuales")
-        .select("anio, mes, ventas_totales, ganancia")
+        .select("anio, mes, ventas_totales, ganancia, sucursal_id, origen")
         .gte("anio", anioInicio)
         .lte("anio", anioFin);
 
@@ -494,28 +506,22 @@ export default function Dashboard() {
         .gte("fecha", fechaInicioConsulta)
         .lt("fecha", fechaFinConsulta);
 
-      if (sucursalFinanzas !== "todas") {
+      if (sucursalFinanzas === "tianguis") {
+        consultaGanancias = consultaGanancias.eq("origen", "tianguis");
+      } else if (sucursalFinanzas !== "todas") {
         const idSucursal = Number(sucursalFinanzas);
 
-        consultaGanancias = consultaGanancias.eq(
-          "sucursal_id",
-          idSucursal
-        );
+        consultaGanancias = consultaGanancias
+          .eq("sucursal_id", idSucursal)
+          .eq("origen", "sucursal");
 
-        consultaGastos = consultaGastos.eq(
-          "sucursal_id",
-          idSucursal
-        );
+        consultaGastos = consultaGastos.eq("sucursal_id", idSucursal);
       } else {
-        consultaGanancias = consultaGanancias.neq(
-          "sucursal_id",
-          1
+        consultaGanancias = consultaGanancias.or(
+          "sucursal_id.neq.1,sucursal_id.is.null"
         );
 
-        consultaGastos = consultaGastos.neq(
-          "sucursal_id",
-          1
-        );
+        consultaGastos = consultaGastos.neq("sucursal_id", 1);
       }
 
       const [gananciasResult, gastosResult] = await Promise.all([
@@ -550,11 +556,13 @@ export default function Dashboard() {
               total + Number(registro.ganancia ?? 0),
             0
           ),
-          gastos: gastosMes.reduce(
-            (total, gasto) =>
-              total + Number(gasto.importe ?? 0),
-            0
-          ),
+          gastos:
+            sucursalFinanzas === "tianguis"
+              ? 0
+              : gastosMes.reduce(
+                  (total, gasto) => total + Number(gasto.importe ?? 0),
+                  0
+                ),
         };
       });
 
@@ -1577,12 +1585,13 @@ export default function Dashboard() {
                   onChange={(e) => setSucursalFinanzas(e.target.value)}
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
                 >
-                  <option value="todas">Todas las sucursales</option>
+                  <option value="todas">Todas las sucursales y Tianguis</option>
                   {sucursalesFinanzas.map((sucursal) => (
                     <option key={sucursal.id} value={String(sucursal.id)}>
                       {sucursal.nombre}
                     </option>
                   ))}
+                  <option value="tianguis">Tianguis</option>
                 </select>
               </label>
             </div>
@@ -1643,8 +1652,8 @@ export default function Dashboard() {
 
             {!cargandoFinanzas && !errorFinanzas && (
               <p className="mt-5 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-400">
-                Importes basados en registros del periodo seleccionado.
-                La ganancia registrada no se resta de los gastos.
+                Importes basados en los registros del periodo seleccionado.
+                Las ganancias y los gastos se muestran por separado.
               </p>
             )}
           </div>
@@ -2193,7 +2202,7 @@ export default function Dashboard() {
                   </h2>
 
                   <p className="mt-1 text-sm text-slate-500">
-                    Comparativa de ventas, ganancias y gastos.
+                    Comparativa de ventas, ganancias y gastos registrados.
                   </p>
                 </div>
               </div>

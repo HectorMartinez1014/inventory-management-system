@@ -1,8 +1,9 @@
 import { LayoutDashboard, Package, ShoppingCart, ClipboardList, Truck, List, ShieldUser, ShoppingBag, NotebookTabs, DollarSign  } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useNavigate, NavLink, useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigationGuard } from "../context/useNavigationGuard";
+import { useAuth } from "../context/useAuth";
 
 type Props = {
     open: boolean;
@@ -11,7 +12,6 @@ type Props = {
 
 export default function Sidebar({open, onClose}: Props) {
     const navigate = useNavigate();
-    const [userEmail, setUserEmail] = useState<string | null>(null);
     const location = useLocation();
     const {
         hayCambiosSinGuardar,
@@ -19,6 +19,8 @@ export default function Sidebar({open, onClose}: Props) {
         ejecutarGuardarCambios
     } = useNavigationGuard();
     const [ mostrarModalSalida, setMostrarModalSalida]  = useState(false);
+    const { usuario, esAdmin, esBodega } = useAuth();
+    const puedeGestionar = esAdmin || esBodega;
     const [rutaPendiente, setRutaPendiente] = useState<string | null>(null);
 
     const esCompra = location.pathname === "/compras";
@@ -41,6 +43,7 @@ export default function Sidebar({open, onClose}: Props) {
         event: React.MouseEvent<HTMLAnchorElement>,
         destino: string
     ) => {
+
         event.preventDefault();
 
         if (requiereConfirmacion) {
@@ -89,14 +92,6 @@ export default function Sidebar({open, onClose}: Props) {
         onClose();
     };
 
-    useEffect (() => {  
-        const getUser = async() => {
-            const {data} = await supabase.auth.getUser();
-            setUserEmail(data.user?.email || null);
-        }
-        getUser();
-    }, []);
-
     return (
         <>
             {open && (
@@ -118,145 +113,181 @@ export default function Sidebar({open, onClose}: Props) {
             >
             <div className="flex-1 min-h-0 overflow-y-auto">
                 <h1 className="text-xl font-bold mb-6">Bodega</h1>
-                <nav className="flex flex-col gap-2">
-                    <NavLink to="/" 
-                    onClick={(event) => manejarNavegacion(event, "/")}
-                        className={({ isActive }) => 
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <LayoutDashboard size={20} />
-                        Dashboard
-                    </NavLink>
-                    <NavLink to="/inventario" 
-                        onClick={(event) => manejarNavegacion(event, "/inventario")}
-                        className={({ isActive }) => 
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <Package size={20} />
-                        Inventario
-                    </NavLink>
-                    <NavLink to="/listas-compra" 
-                        onClick={(event) => manejarNavegacion(event, "/listas-compra")}
-                        className={({ isActive }) => 
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <ShoppingBag size={20} />
-                        Listas Compras
-                    </NavLink>
-                    <NavLink to="/compras" 
-                        onClick={(event) => manejarNavegacion(event, "/compras")}
-                        className={({ isActive }) => 
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <ShoppingCart size={20} />
-                        Compras
-                    </NavLink>
-                    <NavLink to="/listas" 
-                        onClick={(event) => manejarNavegacion(event, "/listas")}
-                        className={({ isActive }) => 
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <ClipboardList size={20} />
-                        Listas Tiendas
-                    </NavLink>
+                
+                    <nav className="flex flex-col gap-2">
 
-                    <NavLink to="/proveedores" 
-                        onClick={(event) => manejarNavegacion(event, "/proveedores")}
-                        className={({ isActive }) => 
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <Truck size={20} />
-                        Proveedores
-                    </NavLink>
-                    <NavLink to="/pedidos-bodega" 
-                        onClick={(event) => manejarNavegacion(event, "/pedidos-bodega")}
-                        className={({ isActive }) => 
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <NotebookTabs size={20} />
-                        Pedidos Bodega
-                    </NavLink>
-                    <NavLink to="/ganancias-mensuales" 
-                        onClick={(event) => manejarNavegacion(event, "/ganancias-mensuales")}
-                        className={({ isActive }) => 
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <DollarSign size={20} />
-                        Ganancias
-                    </NavLink>
-                    <NavLink to="/productos" 
-                        onClick={(event) => manejarNavegacion(event, "/productos")}
-                        className={({ isActive }) => 
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <List size={20} />
-                        Productos
-                    </NavLink>
-                    <NavLink to="/administracion"
-                        onClick={(event) => manejarNavegacion(event, "/administracion")}
-                        className={({ isActive }) =>
-                            `flex items-center gap-2 p-2 rounded ${
-                                isActive
-                                    ?"bg-blue-600 text-white"
-                                    :"hover:bg-gray-700 text-gray-300"
-                            }`
-                        }
-                    >
-                        <ShieldUser  size={20}/>
-                        Administración
-                    </NavLink>
-                </nav>
+                        {puedeGestionar && (
+                            <>
+                                <NavLink
+                                    to="/"
+                                    onClick={(event) => manejarNavegacion(event, "/")}
+                                    className={({ isActive }) =>
+                                        `flex items-center gap-2 p-2 rounded ${
+                                            isActive
+                                                ? "bg-blue-600 text-white"
+                                                : "hover:bg-gray-700 text-gray-300"
+                                        }`
+                                    }
+                                >
+                                    <LayoutDashboard size={20} />
+                                    Dashboard
+                                </NavLink>
+
+                                <NavLink
+                                    to="/inventario"
+                                    onClick={(event) => manejarNavegacion(event, "/inventario")}
+                                    className={({ isActive }) =>
+                                        `flex items-center gap-2 p-2 rounded ${
+                                            isActive
+                                                ? "bg-blue-600 text-white"
+                                                : "hover:bg-gray-700 text-gray-300"
+                                        }`
+                                    }
+                                >
+                                    <Package size={20} />
+                                    Inventario
+                                </NavLink>
+
+                                <NavLink
+                                    to="/listas-compra"
+                                    onClick={(event) => manejarNavegacion(event, "/listas-compra")}
+                                    className={({ isActive }) =>
+                                        `flex items-center gap-2 p-2 rounded ${
+                                            isActive
+                                                ? "bg-blue-600 text-white"
+                                                : "hover:bg-gray-700 text-gray-300"
+                                        }`
+                                    }
+                                >
+                                    <ShoppingBag size={20} />
+                                    Listas Compras
+                                </NavLink>
+
+                                <NavLink
+                                    to="/compras"
+                                    onClick={(event) => manejarNavegacion(event, "/compras")}
+                                    className={({ isActive }) =>
+                                        `flex items-center gap-2 p-2 rounded ${
+                                            isActive
+                                                ? "bg-blue-600 text-white"
+                                                : "hover:bg-gray-700 text-gray-300"
+                                        }`
+                                    }
+                                >
+                                    <ShoppingCart size={20} />
+                                    Compras
+                                </NavLink>
+                            </>
+                        )}
+
+                        <NavLink
+                            to="/listas"
+                            onClick={(event) => manejarNavegacion(event, "/listas")}
+                            className={({ isActive }) =>
+                                `flex items-center gap-2 p-2 rounded ${
+                                    isActive
+                                        ? "bg-blue-600 text-white"
+                                        : "hover:bg-gray-700 text-gray-300"
+                                }`
+                            }
+                        >
+                            <ClipboardList size={20} />
+                            Listas Tiendas
+                        </NavLink>
+
+                        {puedeGestionar && (
+                            <NavLink
+                                to="/proveedores"
+                                onClick={(event) => manejarNavegacion(event, "/proveedores")}
+                                className={({ isActive }) =>
+                                    `flex items-center gap-2 p-2 rounded ${
+                                        isActive
+                                            ? "bg-blue-600 text-white"
+                                            : "hover:bg-gray-700 text-gray-300"
+                                    }`
+                                }
+                            >
+                                <Truck size={20} />
+                                Proveedores
+                            </NavLink>
+                        )}
+
+                        <NavLink
+                            to="/pedidos-bodega"
+                            onClick={(event) => manejarNavegacion(event, "/pedidos-bodega")}
+                            className={({ isActive }) =>
+                                `flex items-center gap-2 p-2 rounded ${
+                                    isActive
+                                        ? "bg-blue-600 text-white"
+                                        : "hover:bg-gray-700 text-gray-300"
+                                }`
+                            }
+                        >
+                            <NotebookTabs size={20} />
+                            Pedidos Bodega
+                        </NavLink>
+
+                        {esAdmin && (
+                            <NavLink
+                                to="/ganancias-mensuales"
+                                onClick={(event) => manejarNavegacion(event, "/ganancias-mensuales")}
+                                className={({ isActive }) =>
+                                    `flex items-center gap-2 p-2 rounded ${
+                                        isActive
+                                            ? "bg-blue-600 text-white"
+                                            : "hover:bg-gray-700 text-gray-300"
+                                    }`
+                                }
+                            >
+                                <DollarSign size={20} />
+                                Ganancias
+                            </NavLink>
+                        )}
+
+                        {puedeGestionar && (
+                            <>
+                                <NavLink
+                                    to="/productos"
+                                    onClick={(event) => manejarNavegacion(event, "/productos")}
+                                    className={({ isActive }) =>
+                                        `flex items-center gap-2 p-2 rounded ${
+                                            isActive
+                                                ? "bg-blue-600 text-white"
+                                                : "hover:bg-gray-700 text-gray-300"
+                                        }`
+                                    }
+                                >
+                                    <List size={20} />
+                                    Productos
+                                </NavLink>
+
+                                {esAdmin && (
+                                    <NavLink
+                                        to="/administracion"
+                                        onClick={(event) => manejarNavegacion(event, "/administracion")}
+                                        className={({ isActive }) =>
+                                            `flex items-center gap-2 p-2 rounded ${
+                                                isActive
+                                                    ? "bg-blue-600 text-white"
+                                                    : "hover:bg-gray-700 text-gray-300"
+                                            }`
+                                        }
+                                    >
+                                        <ShieldUser size={20} />
+                                        Administración
+                                    </NavLink>
+                                )}
+                            </>
+                        )}
+
+                    </nav>
+
             </div>
             <div className="border-t border-gray-700 pt-4 mt-4">
                 <div className="mb-3">
                     <p className="text-xs text-gray-400">Sesión iniciada</p>
                     <p className="text-sm font-medium truncate">
-                        {userEmail}
+                        {usuario?.email}
                     </p>
                 </div>
                 <button onClick={handleLogout} className="cursor-pointer w-full bg-red-600 hover:bg-red-700 p-2 rounded text-sm font-medium transition">

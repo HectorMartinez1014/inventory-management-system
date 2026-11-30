@@ -6,8 +6,10 @@ import ModalProducto from "../components/modalProducto";
 import { Pencil, Trash2, StickyNote, Laptop, History, Search, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useNavigationGuard } from "../context/useNavigationGuard";
+import { useAuth } from "../context/useAuth";
 
 export default function Compras() {
+    const { esAdmin } = useAuth();
     const [items, setItems] = useState<ItemCompra[]>([]);
     const [busqueda, setBusqueda] = useState("");
     const [resultados, SetResultados] = useState<Producto[]>([]);
@@ -409,14 +411,17 @@ export default function Compras() {
                         El registro de compras está diseñado para utilizarse en computadoras para una mejor experiencia.
                     </p>
                     <div className="flex justify-center mt-5">
-                        <button
-                            type="button"
-                            onClick={() => navigate("/compras/historial")}
-                            className="flex items-center gap-2 rounded-xl border border-gray-200 text-base bg-white px-6 py-4.5 font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer"
-                        >
-                            <History size={22} />
-                            Historial de compras
-                        </button>
+
+                        {esAdmin && (
+                            <button
+                                type="button"
+                                onClick={() => navigate("/compras/historial")}
+                                className="flex items-center gap-2 rounded-xl border border-gray-200 text-base bg-white px-6 py-4.5 font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer"
+                            >
+                                <History size={22} />
+                                Historial de compras
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -432,14 +437,16 @@ export default function Compras() {
                                     Agrega los productos de la compra
                                 </p>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => navigate("/compras/historial")}
-                                className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer"
-                            >
-                                <History size={17} />
-                                Historial de compras
-                            </button>
+                            {esAdmin && (
+                                <button
+                                    type="button"
+                                    onClick={() => navigate("/compras/historial")}
+                                    className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer"
+                                >
+                                    <History size={17} />
+                                    Historial de compras
+                                </button>
+                            )}
                         </div>
                         <div className="flex gap-4 items-end">
                             <div className="relative flex gap-2 flex-1">

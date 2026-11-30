@@ -295,8 +295,8 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-3 sm:p-5 z-50" onClick={onClose}>
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] sm:max-h-[94vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-3 sm:p-5 z-50">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] sm:max-h-[94vh] flex flex-col overflow-hidden">
           <div className="border-b border-gray-100 bg-white px-5 sm:px-6 py-4 flex justify-between items-start">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600 shrink-0">

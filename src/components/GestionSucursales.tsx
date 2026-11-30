@@ -544,35 +544,6 @@ export default function GestionSucursales() {
                         ? "Sí, desactivar"
                         : "Sí, activar"
                 }
-                cargando={
-                    sucursalPendiente !== null &&
-                    cambiandoEstado === sucursalPendiente.id
-                }
-                onClose={() => {
-                    if (cambiandoEstado === null) {
-                        setSucursalPendiente(null);
-                    }
-                }}
-                onConfirm={() => void confirmarCambioEstado()}
-            />
-
-            <ModalConfirmar
-                open={sucursalPendiente !== null}
-                titulo={
-                    sucursalPendiente?.activo
-                        ? "¿Desactivar sucursal?"
-                        : "¿Activar sucursal?"
-                }
-                mensaje={
-                    sucursalPendiente?.activo
-                        ? `La sucursal "${sucursalPendiente.nombre}" quedará deshabilitada. Su información histórica se conservará.`
-                        : `La sucursal "${sucursalPendiente?.nombre}" volverá a estar activa.`
-                }
-                textoConfirmar={
-                    sucursalPendiente?.activo
-                        ? "Sí, desactivar"
-                        : "Sí, activar"
-                }
                 tipo={sucursalPendiente?.activo ? "peligro" : "positivo"}
                 cargando={
                     sucursalPendiente !== null &&

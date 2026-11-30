@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { supabase } from "../lib/supabase";
-import { ArrowLeft, Package, ShoppingCart, X, Loader2 } from "lucide-react";
+import { ArrowLeft, Package, ShoppingCart, X, Loader2, Search } from "lucide-react";
 import type { ProductoBusqueda } from "../types";
 import { ControlCantidad } from "./ControlCantidad";
 
@@ -46,11 +46,15 @@ export default function ModalAgregarProductoLista({ open, listaId, onClose, onAd
     }, [productoSeleccionado]);
 
     useEffect(() => {
-        if (!open) return;
-        setTimeout(() => {
+        if (!open || productoSeleccionado) return;
+
+        const timeout = setTimeout(() => {
             busquedaRef.current?.focus();
+            busquedaRef.current?.select();
         }, 0);
-    }, [open])
+
+        return () => clearTimeout(timeout);
+    }, [open, productoSeleccionado]);
 
     const productosFiltrados = useMemo(() => {
         return productos.filter(
@@ -65,36 +69,60 @@ export default function ModalAgregarProductoLista({ open, listaId, onClose, onAd
 
 
     const agregarProducto = async () => {
-        if (!productoSeleccionado) return;
-        const { data: { user }, } = await supabase.auth.getUser();
+        if (!productoSeleccionado || loading || cantidad <= 0) return;
+
         setLoading(true);
-        const { error } = await supabase.rpc(
-            "agregar_producto_lista",
-            {
-                p_lista_id: listaId,
-                p_producto_id: productoSeleccionado.id,
-                p_cantidad: cantidad,
-                p_created_by: user?.id,
+
+        try {
+            const {
+                data: { user },
+                error: errorUsuario,
+            } = await supabase.auth.getUser();
+
+            if (errorUsuario || !user) {
+                console.error("No se pudo obtener el usuario:", errorUsuario);
+                return;
             }
-        );
-        setLoading(false);
-        if (error) {
-            console.error(error);
-            return;
+
+            const { error } = await supabase.rpc(
+                "agregar_producto_lista",
+                {
+                    p_lista_id: listaId,
+                    p_producto_id: productoSeleccionado.id,
+                    p_cantidad: cantidad,
+                    p_created_by: user.id,
+                }
+            );
+
+            if (error) {
+                console.error("Error al agregar producto:", error);
+                return;
+            }
+
+            setBusqueda("");
+            setProductoSeleccionado(null);
+            setCantidadCompra(0);
+            setCantidadExtra(0);
+
+            await onAdded();
+
+        } catch (error) {
+            console.error("Error inesperado al agregar producto:", error);
+        } finally {
+            setLoading(false);
         }
-        setBusqueda("");
-        setProductoSeleccionado(null);
-        await onAdded();
     };
 
     const cerrar = () => {
+        if (loading) return;
+
         setBusqueda("");
         setProductoSeleccionado(null);
-        onAdded();
-        onClose();
         setCantidadCompra(0);
         setCantidadExtra(0);
-    }
+
+        onClose();
+    };
 
     const tienePresentacionCompra =
         productoSeleccionado &&
@@ -110,6 +138,23 @@ export default function ModalAgregarProductoLista({ open, listaId, onClose, onAd
     const disponible = productoSeleccionado?.disponible ?? 0
 
     const disponibleCompra = Math.floor(disponible / factor);
+
+    const actualizarCantidadExtra: React.Dispatch<React.SetStateAction<number>> = (nuevoValor) => {
+        const valor = typeof nuevoValor === "function"
+            ? nuevoValor(cantidadExtra)
+            : nuevoValor;
+
+        const cantidadTotalExtra = Math.max(0, valor);
+
+        const bultosAdicionales = Math.floor(
+            cantidadTotalExtra / factor
+        );
+
+        const piezasRestantes = cantidadTotalExtra % factor;
+
+        setCantidadCompra((actual) => actual + bultosAdicionales);
+        setCantidadExtra(piezasRestantes);
+    };
 
     useEffect(() => {
         if (!productoSeleccionado) return;
@@ -132,8 +177,16 @@ export default function ModalAgregarProductoLista({ open, listaId, onClose, onAd
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-3 sm:p-4" onClick={cerrar}>
-            <div className="bg-white rounded-3xl w-full max-w-xl max-h-[90vh] overflow-hidden shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 sm:p-4"
+            onClick={() => {
+                if (!loading) cerrar();
+            }}
+        >
+            <div
+                className="bg-white rounded-3xl w-full max-w-xl h-[90dvh] max-h-[650px] min-h-[420px] flex flex-col overflow-hidden shadow-xl"
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className="border-b p-4 sm:p-5">
                     {productoSeleccionado && (
                         <button
@@ -167,37 +220,69 @@ export default function ModalAgregarProductoLista({ open, listaId, onClose, onAd
                     </div>
 
                 </div>
-                <div className=" p-4 sm:p-5 space-y-4 overflow-y-auto max-h-[75vh]">
+                <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5 space-y-4 overflow-hidden">
                     {!productoSeleccionado && (
-                        <input
-                            ref={busquedaRef}
-                            type="text"
-                            placeholder="Buscar producto..."
-                            value={busqueda}
-                            onChange={(e) =>
-                                setBusqueda(e.target.value)
-                            }
-                            className="w-full border rounded-2xl p-3 text-base"
-                        />
+                        <div className="relative">
+                            <Search
+                                size={19}
+                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+
+                            <input
+                                ref={busquedaRef}
+                                type="text"
+                                placeholder="Buscar por nombre o código..."
+                                value={busqueda}
+                                onChange={(e) => setBusqueda(e.target.value)}
+                                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+                            />
+                        </div>
                     )}
                     {!productoSeleccionado ? (
-                        <div className="max-h-[55vh] overflow-y-auto space-y-2">
+                        <div className="min-h-0 flex-1 overflow-y-auto space-y-2 pr-1">
+                            {productosFiltrados.length === 0 && (
+                                <div className="rounded-xl border border-dashed border-slate-300 px-4 py-10 text-center">
+                                    <Search size={24} className="mx-auto text-slate-300" />
+
+                                    <p className="mt-3 text-sm font-semibold text-slate-600">
+                                        No se encontraron productos
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-slate-400">
+                                        Intenta con otro nombre o código.
+                                    </p>
+                                </div>
+                            )}
                             {productosFiltrados.map((producto) => (
                                 <button
                                     key={producto.id}
-                                    onClick={() =>
-                                        setProductoSeleccionado(producto)
-                                    }
-                                    className="w-full text-left p-3 rounded-2xl border border-gray-200 hover:bg-gray-50 cursor-pointer"
+                                    onClick={() => setProductoSeleccionado(producto)}
+                                    className="group w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-blue-300 hover:bg-indigo-50/40"
                                 >
-                                    <div>
-                                        <p className="font-semibold">
-                                            {producto.nombre}
-                                        </p>
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition group-hover:bg-blue-100 group-hover:text-blue-600">
+                                            <Package size={20} />
+                                        </div>
+
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-semibold text-slate-800">
+                                                {producto.nombre}
+                                            </p>
+
+                                            <p className="mt-1 text-xs text-slate-400">
+                                                Código: {producto.codigo_barras || "Sin código"}
+                                            </p>
+                                        </div>
+
+                                        <div className="shrink-0 text-right">
+                                            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                                                Disponible
+                                            </p>
+                                            <p className="mt-1 text-sm font-bold text-emerald-600">
+                                                {producto.disponible}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <p className="text-sm text-gray-500">
-                                        {producto.codigo_barras}
-                                    </p>
                                 </button>
                             ))}
                         </div>
@@ -282,16 +367,14 @@ export default function ModalAgregarProductoLista({ open, listaId, onClose, onAd
                                                         valor={cantidadCompra}
                                                         setValor={setCantidadCompra}
                                                         min={0}
-                                                        max={disponibleCompra}
                                                     />
                                                 </div>
                                                 <div>
                                                     <ControlCantidad
                                                         titulo={`${productoSeleccionado.unidad_stock}s adicionales`}
                                                         valor={cantidadExtra}
-                                                        setValor={setCantidadExtra}
+                                                        setValor={actualizarCantidadExtra}
                                                         min={0}
-                                                        max={Math.min(factor - 1, disponible)}
                                                     />
                                                 </div>
                                             </div>
@@ -342,14 +425,14 @@ export default function ModalAgregarProductoLista({ open, listaId, onClose, onAd
                             <div className="flex flex-col gap-3">
                                 {productoSeleccionado?.disponible < cantidad && (
                                     <p className="bg-red-50 border border-red-200 rounded-xl p-3">
-                                        ⚠ No hay suficiente stock disponible
+                                        ⚠ No hay suficiente stock disponible actualente pregunte por su disponibilidad en bodega.
                                     </p>
                                 )}
 
                                 <button
-                                    disabled={loading || cantidad <= 0}
+                                    disabled={loading}
                                     onClick={agregarProducto}
-                                    className={`flex-1 rounded-2xl py-3 font-semibold transition flex items-center justify-center gap-2 ${loading || productoSeleccionado.disponible < cantidad
+                                    className={`flex-1 rounded-2xl py-3 font-semibold transition flex items-center justify-center gap-2 ${loading
                                             ? "bg-gray-400 cursor-not-allowed"
                                             : "bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
                                         }`}

@@ -116,7 +116,7 @@ export default function Sidebar({open, onClose}: Props) {
                 
                     <nav className="flex flex-col gap-2">
 
-                        {puedeGestionar && (
+                        {esAdmin && (
                             <>
                                 <NavLink
                                     to="/"
@@ -132,7 +132,6 @@ export default function Sidebar({open, onClose}: Props) {
                                     <LayoutDashboard size={20} />
                                     Dashboard
                                 </NavLink>
-
                                 <NavLink
                                     to="/inventario"
                                     onClick={(event) => manejarNavegacion(event, "/inventario")}
@@ -147,7 +146,7 @@ export default function Sidebar({open, onClose}: Props) {
                                     <Package size={20} />
                                     Inventario
                                 </NavLink>
-
+                            
                                 <NavLink
                                     to="/listas-compra"
                                     onClick={(event) => manejarNavegacion(event, "/listas-compra")}
@@ -162,22 +161,24 @@ export default function Sidebar({open, onClose}: Props) {
                                     <ShoppingBag size={20} />
                                     Listas Compras
                                 </NavLink>
+                            </>
+                        )}
 
-                                <NavLink
-                                    to="/compras"
-                                    onClick={(event) => manejarNavegacion(event, "/compras")}
-                                    className={({ isActive }) =>
-                                        `flex items-center gap-2 p-2 rounded ${
-                                            isActive
-                                                ? "bg-blue-600 text-white"
-                                                : "hover:bg-gray-700 text-gray-300"
+                        {puedeGestionar && (
+                            <NavLink
+                                to="/compras"
+                                onClick={(event) => manejarNavegacion(event, "/compras")}
+                                className={({ isActive }) =>
+                                    `flex items-center gap-2 p-2 rounded ${
+                                        isActive
+                                            ? "bg-blue-600 text-white"
+                                            : "hover:bg-gray-700 text-gray-300"
                                         }`
                                     }
-                                >
-                                    <ShoppingCart size={20} />
+                            >
+                                <ShoppingCart size={20} />
                                     Compras
-                                </NavLink>
-                            </>
+                            </NavLink>
                         )}
 
                         <NavLink
@@ -195,7 +196,7 @@ export default function Sidebar({open, onClose}: Props) {
                             Listas Tiendas
                         </NavLink>
 
-                        {puedeGestionar && (
+                        {esAdmin && (
                             <NavLink
                                 to="/proveedores"
                                 onClick={(event) => manejarNavegacion(event, "/proveedores")}

@@ -1,32 +1,25 @@
 
 import { useEffect, useState, useRef } from "react";
-import {
-    ArrowLeftRight,
-    CheckCircle2,
-    ClipboardList,
-    Clock3,
-    History,
-    Package,
-    Plus,
-    RefreshCw,
-    Store,
-} from "lucide-react";
+import { ArrowLeftRight, CheckCircle2, ClipboardList, Clock3, History, Package, Plus, RefreshCw, Store, } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import type { Lista } from "../types";
 import { useNavigate } from "react-router-dom";
 import ModalNuevaLista from "../components/modalNuevaLista";
 import ModalNuevoTraspaso from "../components/modalNuevoTraspaso";
 import TraspasosSucursal from "../components/TraspasosSucursal";
+import { useAuth } from "../context/useAuth";
+import ModalClaveSucursal from "../components/modalClaveSucursal";
 
 type Pestana = "listas" | "traspasos";
 type FiltroLista = "todas" | "pendiente" | "surtida" | "surtiendo";
 
 export default function Listas() {
+    const { esAdmin } = useAuth();
     const [listas, setListas] = useState<Lista[]>([]);
     const [loading, setLoading] = useState(false);
     const [pestana, setPestana] = useState<Pestana>("listas");
     const [filtro, setFiltro] = useState<FiltroLista>("todas");
-
+    const [listaParaCapturar, setListaParaCapturar] = useState<Lista | null>(null);
     const [modalNuevaLista, setModalNuevaLista] = useState(false);
     const [modalNuevoTraspaso, setModalNuevoTraspaso] = useState(false);
     const [refreshTraspasos, setRefreshTraspasos] = useState(0);
@@ -34,8 +27,10 @@ export default function Listas() {
     const actualizarRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const navigate = useNavigate();
 
-    const obtenerListas = async () => {
-        setLoading(true);
+    const obtenerListas = async (mostrarCarga = false) => {
+        if (mostrarCarga) {
+            setLoading(true);
+        }
 
         try {
             const hoy = new Date().toLocaleDateString("en-CA");
@@ -47,7 +42,7 @@ export default function Listas() {
                     fecha,
                     estado,
                     creada_automaticamente,
-                    sucursal: sucursal_id(nombre),
+                    sucursal: sucursal_id(id, nombre),
                     detalle_lista(
                         id,
                         cantidad,
@@ -64,7 +59,9 @@ export default function Listas() {
 
             setListas((data ?? []) as unknown as Lista[]);
         } finally {
-            setLoading(false);
+            if (mostrarCarga) {
+                setLoading(false);
+            }
         }
     };
 
@@ -74,7 +71,7 @@ export default function Listas() {
         }
 
         actualizarRef.current = setTimeout(() => {
-            void obtenerListas();
+            void obtenerListas(true);
         }, 300);
 
         const programarActualizacion = () => {
@@ -145,31 +142,29 @@ export default function Listas() {
         filtro === "todas" ? true : lista.estado === filtro
     );
 
+    
     const iniciarSurtido = async (listaId: number) => {
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
-
-        if (!user) {
-            console.error("No hay usuario autenticado");
-            return;
-        }
-
-        const { error } = await supabase
-            .from("listas")
-            .update({
-                estado: "surtiendo",
-                surtido_iniciado_en: new Date().toISOString(),
-                surtido_iniciado_por: user.id,
-            })
-            .eq("id", listaId);
+        const { error } = await supabase.rpc("iniciar_surtido_lista", {
+            p_lista_id: listaId,
+        });
 
         if (error) {
             console.error(error);
             return;
         }
 
-        navigate(`/surtido/${listaId}`);
+        navigate(`/listas/surtido/${listaId}`);
+    };
+
+    const capturarFaltantes = (lista: Lista) => {
+        const claveSesion = `listas_sucursal_autorizada_${lista.sucursal.id}`;
+
+        if (sessionStorage.getItem(claveSesion) === "true") {
+            navigate(`/listas/${lista.id}`);
+            return;
+        }
+
+        setListaParaCapturar(lista);
     };
 
     const fechaHoy = new Date().toLocaleDateString("es-MX", {
@@ -189,7 +184,6 @@ export default function Listas() {
     return (
         <div className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-7xl space-y-6">
-                {/* Encabezado */}
                 <header className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex items-start gap-4">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -210,13 +204,15 @@ export default function Listas() {
                     </div>
 
                     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                        <button
-                            onClick={() => setModalNuevaLista(true)}
-                            className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-                        >
-                            <Plus size={18} />
-                            Nueva lista
-                        </button>
+                        {esAdmin && (
+                            <button
+                                onClick={() => setModalNuevaLista(true)}
+                                className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+                            >
+                                <Plus size={18} />
+                                Nueva lista
+                            </button>
+                        )}
 
                         <button
                             onClick={() => setModalNuevoTraspaso(true)}
@@ -225,18 +221,17 @@ export default function Listas() {
                             <ArrowLeftRight size={18} />
                             Nuevo traspaso
                         </button>
-
-                        <button
-                            onClick={() => navigate("/listas/historialListas")}
-                            className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                        >
-                            <History size={18} />
-                            Historial
-                        </button>
+                        {esAdmin && (
+                            <button
+                                onClick={() => navigate("/listas/historialListas")}
+                                className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                            >
+                                <History size={18} />
+                                Historial
+                            </button>
+                        )}
                     </div>
                 </header>
-
-                {/* Indicadores */}
                 <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div className="flex items-center justify-between gap-3">
@@ -404,13 +399,15 @@ export default function Listas() {
                                     <p className="mt-1 text-sm text-slate-500">
                                         Prueba con otro filtro o crea una nueva lista.
                                     </p>
-                                    <button
-                                        onClick={() => setModalNuevaLista(true)}
-                                        className="cursor-pointer mt-4 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
-                                    >
-                                        <Plus size={17} />
-                                        Nueva lista
-                                    </button>
+                                    {esAdmin && (
+                                        <button
+                                            onClick={() => setModalNuevaLista(true)}
+                                            className="cursor-pointer mt-4 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                                        >
+                                            <Plus size={17} />
+                                            Nueva lista
+                                        </button>
+                                    )}
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
@@ -519,7 +516,7 @@ export default function Listas() {
                                                             </div>
                                                             <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                                                                 <div
-                                                                    className="h-full rounded-full bg-blue-500 transition-all"
+                                                                    className="h-full rounded-full bg-blue-500 transition-[width] duration-700 ease-out"
                                                                     style={{ width: `${progreso}%` }}
                                                                 />
                                                             </div>
@@ -534,7 +531,7 @@ export default function Listas() {
                                                                         if (pendiente) {
                                                                             void iniciarSurtido(lista.id);
                                                                         } else {
-                                                                            navigate(`/surtido/${lista.id}`);
+                                                                            navigate(`/listas/surtido/${lista.id}`);
                                                                         }
                                                                     }}
                                                                     className="cursor-pointer flex-1 rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
@@ -545,7 +542,7 @@ export default function Listas() {
                                                                 </button>
 
                                                                 <button
-                                                                    onClick={() => navigate(`/listas/${lista.id}`)}
+                                                                    onClick={() => capturarFaltantes(lista)}
                                                                     className="cursor-pointer flex-1 rounded-lg bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
                                                                 >
                                                                     Capturar faltantes
@@ -576,15 +573,16 @@ export default function Listas() {
                     )}
                 </section>
             </div>
-
-            <ModalNuevaLista
-                abierto={modalNuevaLista}
-                onClose={() => setModalNuevaLista(false)}
-                onCreada={() => {
-                    void obtenerListas();
-                }}
-            />
-
+            
+            {esAdmin && (
+                <ModalNuevaLista
+                    abierto={modalNuevaLista}
+                    onClose={() => setModalNuevaLista(false)}
+                    onCreada={() => {
+                        void obtenerListas();
+                    }}
+                />
+            )}
             <ModalNuevoTraspaso
                 open={modalNuevoTraspaso}
                 onClose={() => setModalNuevoTraspaso(false)}
@@ -593,6 +591,23 @@ export default function Listas() {
                     setPestana("traspasos");
                 }}
             />
+
+            {listaParaCapturar && (
+                <ModalClaveSucursal
+                    abierto={true}
+                    sucursalId={listaParaCapturar.sucursal.id}
+                    nombreSucursal={listaParaCapturar.sucursal.nombre}
+                    onClose={() => setListaParaCapturar(null)}
+                    onValidada={() => {
+                        const claveSesion = `listas_sucursal_autorizada_${listaParaCapturar.sucursal.id}`;
+
+                        sessionStorage.setItem(claveSesion, "true");
+
+                        navigate(`/listas/${listaParaCapturar.id}`);
+                        setListaParaCapturar(null);
+                    }}
+                />
+            )}
         </div>
     );
 }

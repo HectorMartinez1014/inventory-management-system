@@ -5,6 +5,7 @@ export interface ListaDetalle {
     creada_automaticamente: boolean;
 
     sucursal: {
+        id: number;
         nombre: string;
     };
 

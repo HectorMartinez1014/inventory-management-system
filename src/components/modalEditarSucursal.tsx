@@ -1,5 +1,5 @@
 
-import type { FormEvent, Dispatch, SetStateAction } from "react";
+import { type FormEvent, type Dispatch, type SetStateAction, useEffect } from "react";
 import { Building2, LoaderCircle, Pencil, X } from "lucide-react";
 import type { FormularioSucursal } from "../types";
 
@@ -22,6 +22,19 @@ export default function ModalEditarSucursal({
     onClose,
     onSubmit,
 }: Props) {
+
+    useEffect(() => {
+        if (open) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        }
+    
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [open]);
+
     if (!open) return null;
 
     return (

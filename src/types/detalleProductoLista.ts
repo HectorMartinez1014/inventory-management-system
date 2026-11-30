@@ -3,7 +3,7 @@ export type DetalleProductoLista = {
     cantidad: number;
     cantidad_surtida: number;
     created_at: string;
-    ultima_modificacion: string,
+    ultima_modificacion: string;
     creado: {
         nombre: string;
     } | null;
@@ -12,10 +12,12 @@ export type DetalleProductoLista = {
     } | null;
     surtido: {
         nombre: string;
-    };
+    } | null;
     producto: {
         id: number;
         nombre: string;
         unidad_stock: string;
+        unidad_compra: string | null;
+        factor_compra: number | null;
     };
-}
+};

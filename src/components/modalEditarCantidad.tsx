@@ -26,6 +26,23 @@ export default function ModalEditarCantidad({ open, item, onClose, onSave, }: Pr
 
     const factor = producto?.factor_compra ?? 1;
 
+    const actualizarCantidadExtra = (nuevoValor: number | ((actual: number) => number)) => {
+        const valor = typeof nuevoValor === "function"
+            ? nuevoValor(cantidadExtra)
+            : nuevoValor;
+
+        const cantidadTotalExtra = Math.max(0, valor);
+
+        const paquetesAdicionales = Math.floor(
+            cantidadTotalExtra / factor
+        );
+
+        const piezasRestantes = cantidadTotalExtra % factor;
+
+        setCantidadCompra((actual) => actual + paquetesAdicionales);
+        setCantidadExtra(piezasRestantes);
+    };
+
     useEffect(() => {
         if (!open || !item) return;
         if (tienePresentacionCompra) {
@@ -62,7 +79,7 @@ export default function ModalEditarCantidad({ open, item, onClose, onSave, }: Pr
                 <div className="border-b p-4 sm:p-5">
                     <div className="flex justify-between items-center">
                         <h2 className="text-xl font-bold">
-                            Editar Cantidas
+                            Editar Cantidad
                         </h2>
                         <button onClick={onClose} className="text-gray-500 hover:text-gray-700 cursor-pointer">
                             <X size={28} />
@@ -133,9 +150,8 @@ export default function ModalEditarCantidad({ open, item, onClose, onSave, }: Pr
                             <ControlCantidad
                                 titulo={`${producto.unidad_stock}s adicionales`}
                                 valor={cantidadExtra}
-                                setValor={setCantidadExtra}
+                                setValor={actualizarCantidadExtra}
                                 min={0}
-                                max={factor - 1}
                             />
                             </div>
                         </div>

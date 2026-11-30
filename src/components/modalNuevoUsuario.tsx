@@ -43,6 +43,7 @@ export default function ModalNuevoUsuario({open, onClose, onUsuarioCreado}: Prop
             .from("sucursales")
             .select("id, nombre")
             .order("nombre")
+            .neq("id", 1)
         if (error) {
             console.log(error)
         } else if (data) {

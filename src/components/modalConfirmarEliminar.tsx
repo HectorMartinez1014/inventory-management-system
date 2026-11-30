@@ -1,5 +1,6 @@
-import { Trash2 } from "lucide-react";
-import { useEffect } from "react";
+
+import { Trash2, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 
 type Props = {
     open: boolean;
@@ -8,53 +9,96 @@ type Props = {
     onConfirm: () => Promise<void>;
 }
 
-export default function ModalConfirmarEliminar({open, onClose, onConfirm, nombre,}: Props) {
+export default function ModalConfirmarEliminar({
+    open,
+    onClose,
+    onConfirm,
+    nombre,
+}: Props) {
+    const [loading, setLoading] = useState(false);
+
+    const handleConfirm = useCallback(async () => {
+        if (loading) return;
+
+        setLoading(true);
+
+        try {
+            await onConfirm();
+        } catch (error) {
+            console.error("Error al eliminar producto:", error);
+        } finally {
+            setLoading(false);
+        }
+    }, [loading, onConfirm]);
+
     useEffect(() => {
         if (!open) return;
+
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Enter") {
-                void onConfirm();
+                e.preventDefault();
+                void handleConfirm();
             }
-            if (e.key === "Escape") {
+
+            if (e.key === "Escape" && !loading) {
                 onClose();
             }
         };
+
         window.addEventListener("keydown", handleKeyDown);
+
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
         };
-    }, [open, onConfirm, onClose]);
+    }, [open, loading, handleConfirm, onClose]);
 
     if (!open) return null;
-    
-    return(
+
+    return (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-3xl max-w-md w-full p-6">
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+
                 <div className="flex justify-center mb-4">
-                    <div className="bg-red-100 p-4 rounded-full">
-                        <Trash2 className="text-red-600"/>
+                    <div className="bg-red-50 border border-red-100 p-4 rounded-2xl">
+                        <Trash2 size={25} className="text-red-600" />
                     </div>
                 </div>
-                <h2 className="text-center text-xl font-bold">
-                    Eliminar Producto
+
+                <h2 className="text-center text-xl font-bold text-slate-800">
+                    Eliminar producto
                 </h2>
-                <p className="text-center text-gray-500 mt-3">
-                    ¿Eliminar
-                    <strong> {nombre} </strong>
+
+                <p className="text-center text-sm text-slate-500 mt-3">
+                    ¿Estás seguro de eliminar
+                    <strong className="text-slate-700"> {nombre} </strong>
                     de la lista?
                 </p>
+
                 <div className="flex gap-3 mt-6">
                     <button
                         onClick={onClose}
-                        className="flex-1 bg-gray-100 py-3 rounded-2xl hover:bg-gray-200 cursor-pointer"
+                        disabled={loading}
+                        className="flex-1 bg-slate-100 text-slate-700 py-3 rounded-xl hover:bg-slate-200 font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                         Cancelar
                     </button>
-                    <button 
-                        className="flex-1 bg-red-600 text-white py-3 rounded-2xl cursor-pointer hover:bg-red-700"
-                        onClick={onConfirm}
-                        >
-                        Eliminar
+
+                    <button
+                        onClick={() => void handleConfirm()}
+                        disabled={loading}
+                        className="flex-1 flex items-center justify-center gap-2 bg-red-600 text-white py-3 rounded-xl hover:bg-red-700 font-semibold text-sm transition-colors disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                        {loading ? (
+                            <>
+                                <Loader2 size={17} className="animate-spin" />
+                                Eliminando...
+                            </>
+                        ) : (
+                            <>
+                                <Trash2 size={16} />
+                                Eliminar
+                            </>
+                        )}
                     </button>
                 </div>
             </div>

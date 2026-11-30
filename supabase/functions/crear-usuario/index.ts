@@ -21,12 +21,6 @@ Deno.serve(async (req) => {
       "SUPABASE_URL:",
       Deno.env.get("SUPABASE_URL")
     );
-
-    console.log(
-      "SERVICE_ROLE:",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-    );
-
     // Obtener body
     const body = await req.json();
 

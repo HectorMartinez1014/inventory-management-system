@@ -73,7 +73,7 @@ export default function ModalAgregarProductoBase({productoBaseId, productoBaseNo
                     <h2 className="text-2xl font-bold">
                         Agregar productos
                     </h2>
-                    <button onClick={onClose}>
+                    <button className="cursor-pointer hover:bg-gray-100 hover:text-gray-700 rounded-xl p-1" onClick={onClose}>
                         <X size={28}/>
                     </button>
                 </div>

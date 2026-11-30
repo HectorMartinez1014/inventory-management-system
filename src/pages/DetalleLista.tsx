@@ -6,6 +6,18 @@ import ModalAgregarProductoLista from "../components/modalAgregarProductoLista";
 import ModalEditarCantidad from "../components/modalEditarCantidad";
 import ModalConfirmarEliminar from "../components/modalConfirmarEliminar";
 import { formatearCantidad } from "../utils/formatearCantidad";
+import {
+    ArrowLeft,
+    Store,
+    Package,
+    CalendarDays,
+    Search,
+    Plus,
+    Pencil,
+    Trash2,
+    ClipboardList,
+    SearchX,
+} from "lucide-react";
 
 type ItemLista = ListaDetalle["detalle_lista"][number]
 
@@ -21,7 +33,8 @@ export default function DetalleLista() {
     const [detalleEliminar, setDestalleEliminar] = useState<number | null>(null);
     const [detalleEditar, setDetalleEditar] = useState<number | null>(null);
     const [nombre, setNombre] = useState("");
-    
+    const [autorizacionComprobada, setAutorizacionComprobada] = useState(false);
+
 
     const cargarLista = useCallback(async () => {
 
@@ -32,7 +45,7 @@ export default function DetalleLista() {
                 fecha,
                 estado,
                 creada_automaticamente,
-                sucursal: sucursal_id(nombre),
+                sucursal: sucursal_id(id, nombre),
                 detalle_lista(
                     id,
                     cantidad,
@@ -47,7 +60,7 @@ export default function DetalleLista() {
                     )
                 )    
             `)
-            .eq ("id", id)
+            .eq("id", id)
             .order("id", {
                 foreignTable: "detalle_lista",
                 ascending: true,
@@ -55,17 +68,33 @@ export default function DetalleLista() {
             .single<ListaDetalle>();
         if (error) {
             console.error(error);
+            setAutorizacionComprobada(true);
         } else {
-            setLista(data)
+            const claveSesion = `listas_sucursal_autorizada_${data.sucursal.id}`;
 
+            if (sessionStorage.getItem(claveSesion) !== "true") {
+                setLista(null);
+                setAutorizacionComprobada(true);
+                navigate("/listas", { replace: true });
+                return;
+            }
+
+            setLista(data);
+            setAutorizacionComprobada(true);
         }
-    }, [id]);
+    }, [id, navigate]);
 
-    const productosFiltrados = lista?.detalle_lista.filter((item) => 
-        item.producto.nombre
-            .toLowerCase()
-            .includes(busqueda.toLowerCase())
-    ) ?? [];
+    const productosFiltrados = lista?.detalle_lista.filter((item) => {
+        const busquedaNormalizada = busqueda.trim().toLowerCase();
+
+        const nombreProducto = item.producto.nombre?.toLowerCase() ?? "";
+        const codigoBarras = item.producto.codigo_barras?.toLowerCase() ?? "";
+
+        return (
+            nombreProducto.includes(busquedaNormalizada) ||
+            codigoBarras.includes(busquedaNormalizada)
+        );
+    }) ?? [];
 
     useEffect(() => {
         const cargar = async () => {
@@ -76,8 +105,8 @@ export default function DetalleLista() {
 
         void cargar();
     }, [cargarLista]);
-    
-        useEffect(() => {
+
+    useEffect(() => {
         if (!id) return;
         const channel = supabase
             .channel(`detalle-lista-${id}`)
@@ -106,7 +135,7 @@ export default function DetalleLista() {
                     const listaNueva = payload.new as {
                         estado: string;
                     };
-                    setLista((prev) => 
+                    setLista((prev) =>
                         prev
                             ? {
                                 ...prev,
@@ -114,7 +143,7 @@ export default function DetalleLista() {
                             }
                             : prev
                     );
-                } 
+                }
             )
             .subscribe();
         return () => {
@@ -122,7 +151,7 @@ export default function DetalleLista() {
         };
     }, [id, cargarLista]);
 
-    if (loading) {
+    if (loading || !autorizacionComprobada) {
         return (
             <div className="min-h-screen bg-gray-100 flex items-center justify-center">
                 <p>Cargando lista...</p>
@@ -131,7 +160,7 @@ export default function DetalleLista() {
     }
     if (!lista) {
         return (
-            <div className="min-h-screen bg-gray-100 flex items-center justify-center"> 
+            <div className="min-h-screen bg-gray-100 flex items-center justify-center">
                 <p className="text-red-500">No se encontro la lista</p>
             </div>
         );
@@ -149,166 +178,292 @@ export default function DetalleLista() {
     }
     const estadoPendiente = lista.estado === "pendiente";
     const estadoSurtiendo = lista.estado === "surtiendo";
-    
+
 
     return (
-        <div className="min-h-screen bg-gray-100 p-4 md:p-6">
+        <div className="min-h-screen bg-slate-50 p-4 md:p-6">
             <div className="max-w-6xl mx-auto space-y-6">
-                <div className="bg-white rounded-3xl border border-gray-200 shadow-sm p-6">
-                    <button
-                        onClick={() => navigate("/listas")}
-                        className="mb-4 text-blue-600 hover:text-blue-800 font-medium cursor-pointer"
-                    >
-                        ← Volver
-                    </button>
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div>
-                            <h1 className="text-3xl font-bold text-gray-800">
-                                Lista de {lista.sucursal.nombre}
-                            </h1>
-                            <p className="text-sm text-gray-400 mt-1">
-                                {lista.fecha}
-                            </p>
-                        </div>
-                        <div className="flex gap-3">
-                            <span
-                                className={`px-4 py-2 rounded-full font-semibold ${
-                                    estadoPendiente
-                                        ? "bg-yellow-100 text-yellow-700"
-                                        : estadoSurtiendo
-                                            ? "bg-blue-100 text-blue-700"
-                                            : "bg-green-100 text-green-700"
-                                }`}
-                            >
-                                {estadoPendiente
-                                    ? "Pendiente"
+
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div className="p-4 sm:p-5">
+                        <button
+                            onClick={() => navigate("/listas")}
+                            className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-600 transition-colors cursor-pointer mb-5"
+                        >
+                            <ArrowLeft size={17} />
+                            Volver a listas
+                        </button>
+
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+                                    <Store size={23} className="text-blue-600" />
+                                </div>
+
+                                <div className="min-w-0">
+                                    <h1 className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">
+                                        Lista de {lista.sucursal.nombre}
+                                    </h1>
+
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-sm text-slate-500">
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <CalendarDays size={14} />
+                                            {lista.fecha}
+                                        </span>
+
+                                        <span className="text-slate-300">•</span>
+
+                                        <span>
+                                            {lista.creada_automaticamente ? "Generada automáticamente" : "Creada manualmente"}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 sm:justify-end">
+                                <span className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border ${estadoPendiente
+                                    ? "bg-amber-50 text-amber-700 border-amber-200"
                                     : estadoSurtiendo
-                                        ? "Surtiendo"
-                                        : "Surtida"}
-                            </span>
-                            <span className="px-4 py-2 rounded-full bg-blue-100 text-blue-700 font-semibold">
-                                {lista.creada_automaticamente
-                                ? "Automática"
-                                : "Manual"}
-                            </span>
+                                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    }`}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${estadoPendiente
+                                        ? "bg-amber-500"
+                                        : estadoSurtiendo
+                                            ? "bg-blue-500"
+                                            : "bg-emerald-500"
+                                        }`} />
+
+                                    {estadoPendiente
+                                        ? "Pendiente"
+                                        : estadoSurtiendo
+                                            ? "Surtiendo"
+                                            : "Surtida"}
+                                </span>
+
+                                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-50 text-slate-600 border border-slate-200">
+                                    <ClipboardList size={14} />
+                                    {lista.creada_automaticamente ? "Automática" : "Manual"}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="bg-white rounded-3xl border border-gray-200 p-5">
-                        <p className="text-gray-500 text-sm">Productos</p>
-                        <h2 className="text-4xl font-bold text-blue-600 mt-2">{lista.detalle_lista?.length ?? 0}</h2>
-                    </div>
-                    <div className="bg-white rounded-3xl border border-gray-200 p-5">
-                        <p className="text-gray-500 text-sm">
-                            Estado
+
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                        <div className="flex items-center justify-between gap-2">
+                            <div>
+                                <p className="text-sm font-medium text-slate-500">
+                                    Productos en lista
+                                </p>
+
+                                <p className="text-2xl sm:text-3xl font-bold text-slate-800 mt-2 tabular-nums">
+                                    {lista.detalle_lista?.length ?? 0}
+                                </p>
+                            </div>
+
+                            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+                                <Package size={21} className="text-blue-600" />
+                            </div>
+                        </div>
+
+                        <p className="text-xs text-slate-400 mt-2">
+                            Productos registrados
                         </p>
-                        <h2 className={`text-2xl font-bold mt-2 ${
-                            pendiente
-                                ? "text-yellow-600"
-                                : "text-green-600" 
-                        }`}>
-                            {lista.estado}
-                        </h2>
                     </div>
-                    <div className="bg-white rounded-3xl border border-gray-200 p-5">
-                        <p className="text-gray-500 text-sm">
-                            Tipo
+
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                        <div className="flex items-center justify-between gap-2">
+                            <div>
+                                <p className="text-sm font-medium text-slate-500">
+                                    Estado actual
+                                </p>
+
+                                <p className={`text-lg sm:text-xl font-bold mt-2 ${estadoPendiente
+                                    ? "text-amber-600"
+                                    : estadoSurtiendo
+                                        ? "text-blue-600"
+                                        : "text-emerald-600"
+                                    }`}>
+                                    {estadoPendiente
+                                        ? "Pendiente"
+                                        : estadoSurtiendo
+                                            ? "Surtiendo"
+                                            : "Surtida"}
+                                </p>
+                            </div>
+
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${estadoPendiente
+                                ? "bg-amber-50"
+                                : estadoSurtiendo
+                                    ? "bg-blue-50"
+                                    : "bg-emerald-50"
+                                }`}>
+                                <ClipboardList size={21} className={
+                                    estadoPendiente
+                                        ? "text-amber-600"
+                                        : estadoSurtiendo
+                                            ? "text-blue-600"
+                                            : "text-emerald-600"
+                                } />
+                            </div>
+                        </div>
+
+                        <p className="text-xs text-slate-400 mt-2">
+                            Situación de la lista
                         </p>
-                        <h2 className="text-2xl font-bold text-gray-800 mt-2">
-                            {lista.creada_automaticamente
-                            ? "Automática"
-                            : "Manual"}
-                        </h2>
                     </div>
                 </div>
-                
+
+
                 <div className="space-y-4">
                     <h2 className="text-xl font-bold text-gray-800">
                         Productos solicitados
                     </h2>
-                     <div className="flex flex-col md:flex-row gap-3">
-                        <input
-                            type="text"
-                            placeholder="Buscar producto..."
-                            className="flex-1 bg-white border border-gray-200 rounded-2xl px-4 py-3"
-                            value={busqueda}
-                            onChange={(e) => setBusqueda(e.target.value)}
-                        />
+                    <div className="flex flex-col sm:flex-row gap-3">
+                        <div className="relative flex-1">
+                            <Search
+                                size={19}
+                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                            />
+
+                            <input
+                                type="text"
+                                value={busqueda}
+                                onChange={(e) => setBusqueda(e.target.value)}
+                                placeholder="Buscar por nombre o código de barras..."
+                                className="w-full h-11 pl-11 pr-4 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 placeholder:text-slate-400 shadow-sm outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                            />
+                        </div>
+
                         {pendiente && (
-                            <button className="px-5 py-3 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition font-semibold shadow-lg cursor-pointer"
+                            <button
                                 onClick={() => setMostrarModal(true)}
+                                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-200 transition-colors cursor-pointer"
                             >
-                                + Agregar producto
+                                <Plus size={18} />
+                                Agregar producto
                             </button>
                         )}
                     </div>
                     {lista.detalle_lista?.length === 0 ? (
-                        <div className="bg-white rounded-3xl border border-gray-200 p-10 text-center">
-                            <p className="text-gray-500">
-                                La lista no tiene productos
+                        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-12 text-center">
+                            <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center">
+                                <Package size={26} className="text-slate-400" />
+                            </div>
+
+                            <h3 className="text-base font-semibold text-slate-800 mt-4">
+                                No hay productos en esta lista
+                            </h3>
+
+                            <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
+                                Todavía no se han agregado productos a esta lista.
                             </p>
+
+                            {pendiente && (
+                                <button
+                                    onClick={() => setMostrarModal(true)}
+                                    className="inline-flex items-center gap-2 mt-5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer"
+                                >
+                                    <Plus size={17} />
+                                    Agregar producto
+                                </button>
+                            )}
+                        </div>
+                    ) : productosFiltrados.length === 0 ? (
+                        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-12 text-center">
+                            <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center">
+                                <SearchX size={26} className="text-slate-400" />
+                            </div>
+
+                            <h3 className="text-base font-semibold text-slate-800 mt-4">
+                                No encontramos coincidencias
+                            </h3>
+
+                            <p className="text-sm text-slate-500 mt-1">
+                                No hay productos que coincidan con "{busqueda}".
+                            </p>
+
+                            <button
+                                onClick={() => setBusqueda("")}
+                                className="mt-4 text-sm font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
+                            >
+                                Limpiar búsqueda
+                            </button>
                         </div>
                     ) : (
                         <div className="space-y-4">
-                           
+
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                                
+
                                 {productosFiltrados.map((item) => (
-                                    
-                                    <div 
+                                    <div
                                         key={item.id}
-                                        className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 hover:shadow-md transition"
+                                        className="group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-200 transition-all duration-200 overflow-hidden"
                                     >
-                                        
+                                        <div className="p-4">
+                                            {/* Información del producto */}
                                             <div className="flex items-start gap-3">
+                                                <div className="w-10 h-10 shrink-0 rounded-xl bg-slate-100 flex items-center justify-center">
+                                                    <Package size={20} className="text-slate-500" />
+                                                </div>
+
                                                 <div className="flex-1 min-w-0">
-                                                    <h3 className="font-bold text-lg text-gray-800 wrap-break-word">
+                                                    <h3 className="font-semibold text-[15px] text-slate-800 leading-snug wrap-break-word">
                                                         {item.producto?.nombre}
                                                     </h3>
-                                                    <p className="text-sm text-gray-500 truncate mt-1">
-                                                        Código: {item.producto?.codigo_barras}
+
+                                                    <p className="text-xs text-slate-400 mt-1 truncate">
+                                                        Código: {item.producto?.codigo_barras || "Sin código"}
                                                     </p>
                                                 </div>
-                                                <span className="shrink-0 bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">
-                                                   
-                                                    {obtenerTextoCantidad(item)}
-                                                </span>
                                             </div>
-                                     
-                                        <div className="mt-4 items-center justify-center bg-blue-50 rounded-2xl py-6">
-                                            <div className="text-center">
-                                                <p className="text-xs uppercase text-blue-500">
-                                                    Cantidad
-                                                </p>
-                                                <p className="text-4xl font-extrabold leading-tight text-blue-700">
-                                                    {obtenerTextoCantidad(item)}
-                                                </p>
+
+                                            {/* Cantidad solicitada */}
+                                            <div className="mt-4 flex items-center justify-between gap-3 bg-blue-50/80 border border-blue-100 rounded-xl px-4 py-3">
+                                                <div>
+                                                    <p className="text-xs font-medium text-blue-600">
+                                                        Cantidad solicitada
+                                                    </p>
+                                                    <p className="text-2xl font-bold text-blue-700 tabular-nums mt-0.5">
+                                                        {obtenerTextoCantidad(item)}
+                                                    </p>
+                                                </div>
+
+                                                <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center border border-blue-100">
+                                                    <ClipboardList size={19} className="text-blue-600" />
+                                                </div>
                                             </div>
                                         </div>
+
+                                        {/* Acciones */}
                                         {pendiente && (
-                                                <div className="border-t border-gray-100 flex gap-2 p-4">
-                                                    <button 
-                                                        onClick={() => {
-                                                            setDetalleEditar(item.id);
-                                          
-                                                            setMostrarModalCantidad(true)
-                                                        }}
-                                                        className="flex-1 bg-blue-500 hover:bg-blue-600 text-white rounded-xl py-2 font-medium cursor-pointer">
-                                                        Editar
-                                                    </button>
-                                                    <button 
-                                                        onClick={() => {
-                                                            setDestalleEliminar(item.id)
-                                                            setMostrarModalEliminar(true);
-                                                            setNombre(item.producto.nombre)
-                                                        }}
-                                                        className="flex-1 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium cursor-pointer"
-                                                    >
-                                                        Eliminar
-                                                    </button>
-                                                </div>
-                                            )}
+                                            <div className="flex gap-2 px-4 py-3 border-t border-slate-100 bg-slate-50/70">
+                                                <button
+                                                    onClick={() => {
+                                                        setDetalleEditar(item.id);
+                                                        setMostrarModalCantidad(true);
+                                                    }}
+                                                    className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-colors cursor-pointer"
+                                                >
+                                                    <Pencil size={15} />
+                                                    Editar
+                                                </button>
+
+                                                <button
+                                                    onClick={() => {
+                                                        setDestalleEliminar(item.id);
+                                                        setMostrarModalEliminar(true);
+                                                        setNombre(item.producto.nombre);
+                                                    }}
+                                                    className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
+                                                >
+                                                    <Trash2 size={15} />
+                                                    Eliminar
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 ))}
                             </div>
@@ -338,7 +493,7 @@ export default function DetalleLista() {
                     const {
                         data: { user },
                     } = await supabase.auth.getUser();
-                    const {error} = await supabase.rpc(
+                    const { error } = await supabase.rpc(
                         "actualizar_cantidad_lista",
                         {
                             p_detalle_id: detalleEditar,
@@ -362,7 +517,7 @@ export default function DetalleLista() {
                 onClose={() => setMostrarModalEliminar(false)}
                 onConfirm={async () => {
                     if (!detalleEliminar) return;
-                    const {error} = await supabase.rpc(
+                    const { error } = await supabase.rpc(
                         "eliminar_producto_lista",
                         {
                             p_detalle_id: detalleEliminar,

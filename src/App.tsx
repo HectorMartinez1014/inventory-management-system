@@ -48,7 +48,6 @@ function App() {
                 <NavigationGuardProvider>
                     <Routes>
 
-                        {/* Rutas públicas */}
                         <Route
                             path="/login"
                             element={<Login />}
@@ -64,7 +63,6 @@ function App() {
                             element={<RestablecerContrasena />}
                         />
 
-                        {/* Rutas privadas */}
                         <Route
                             element={
                                 <RutaProtegida
@@ -79,7 +77,7 @@ function App() {
                             <Route
                                 path="/"
                                 element={
-                                    <RutaProtegida rolesPermitidos={["admin", "bodega"]}>
+                                    <RutaProtegida rolesPermitidos={["admin"]}>
                                         <Dashboard />
                                     </RutaProtegida>
                                 }
@@ -124,9 +122,9 @@ function App() {
                             />
 
                             <Route
-                                path="/surtido/:id"
+                                path="/listas/surtido/:id"
                                 element={
-                                    <RutaProtegida rolesPermitidos={["admin", "bodega"]}>
+                                    <RutaProtegida rolesPermitidos={["admin", "bodega", "tienda"]}>
                                         <Surtido />
                                     </RutaProtegida>
                                 }
@@ -135,7 +133,7 @@ function App() {
                             <Route
                                 path="/listas/historialListas"
                                 element={
-                                    <RutaProtegida rolesPermitidos={["admin", "bodega"]}>
+                                    <RutaProtegida rolesPermitidos={["admin"]}>
                                         <HistorialListas />
                                     </RutaProtegida>
                                 }
@@ -144,7 +142,7 @@ function App() {
                             <Route
                                 path="/listas/historialListas/detalleListaHist/:id"
                                 element={
-                                    <RutaProtegida rolesPermitidos={["admin", "bodega"]}>
+                                    <RutaProtegida rolesPermitidos={["admin"]}>
                                         <DetalleListaHist />
                                     </RutaProtegida>
                                 }

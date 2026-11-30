@@ -5,6 +5,7 @@ import {
     LoaderCircle,
     X,
 } from "lucide-react";
+import { useEffect } from "react";
 
 type Props = {
     open: boolean;
@@ -27,6 +28,19 @@ export default function ModalConfirmar({
     onClose,
     onConfirm,
 }: Props) {
+
+    useEffect(() => {
+        if (open) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        }
+
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [open]);
+
     if (!open) return null;
 
     const esPeligro = tipo === "peligro";

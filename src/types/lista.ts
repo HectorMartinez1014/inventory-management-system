@@ -4,6 +4,7 @@ export type Lista = {
     estado: "pendiente" | "surtida" | "surtiendo";
     creada_automaticamente: boolean;
     sucursal: {
+        id: number;
         nombre: string;
     };
     detalle_lista: {

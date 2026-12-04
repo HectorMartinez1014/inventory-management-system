@@ -99,7 +99,6 @@ export default function Proveedores() {
     return (
     <div className="space-y-6">
 
-        {/* Encabezado */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h1 className="text-2xl font-bold text-gray-900">
@@ -112,7 +111,7 @@ export default function Proveedores() {
             </div>
 
             <button
-                className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800"
+                className="mr-15 cursor-pointer inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800"
                 onClick={() => {
                     setProveedorEditar(null);
                     setModalProveedor(true);

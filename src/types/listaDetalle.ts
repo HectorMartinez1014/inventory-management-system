@@ -12,7 +12,7 @@ export interface ListaDetalle {
     detalle_lista: {
         id: number;
         cantidad: number;
-
+        cantidad_surtida: number;
         producto: {
             id: number;
             nombre: string;

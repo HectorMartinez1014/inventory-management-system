@@ -1,6 +1,7 @@
 
 import Sidebar from "./sidebar";
 import TopBar from "./topBar";
+import Notificaciones from "./Notificaciones";
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
 
@@ -8,21 +9,23 @@ export default function Layout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     return (
-        <div className="bg-slate-50 min-h-screen">
+        <div className="min-h-screen bg-slate-50">
             <Sidebar
                 open={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
             />
 
-            <div>
+            <div className="relative lg:ml-64">
                 <TopBar
                     onOpen={() => setSidebarOpen(true)}
                 />
-            </div>
 
-            <main className="lg:ml-64 p-4 md:p-6">
-                <Outlet />
-            </main>
+                <Notificaciones />
+
+                <main className="p-4 pt-4 md:p-6 lg:pt-5">
+                    <Outlet />
+                </main>
+            </div>
         </div>
     );
 }

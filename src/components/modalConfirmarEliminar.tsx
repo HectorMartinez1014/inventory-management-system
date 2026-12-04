@@ -7,7 +7,7 @@ type Props = {
     onClose: () => void;
     nombre: string;
     onConfirm: () => Promise<void>;
-}
+};
 
 export default function ModalConfirmarEliminar({
     open,
@@ -25,7 +25,7 @@ export default function ModalConfirmarEliminar({
         try {
             await onConfirm();
         } catch (error) {
-            console.error("Error al eliminar producto:", error);
+            console.error("Error al procesar eliminación:", error);
         } finally {
             setLoading(false);
         }
@@ -91,12 +91,12 @@ export default function ModalConfirmarEliminar({
                         {loading ? (
                             <>
                                 <Loader2 size={17} className="animate-spin" />
-                                Eliminando...
+                                Procesando...
                             </>
                         ) : (
                             <>
                                 <Trash2 size={16} />
-                                Eliminar
+                                Confirmar
                             </>
                         )}
                     </button>

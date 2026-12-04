@@ -560,7 +560,7 @@ export default function ListasCompras() {
                 <button
                     type="button"
                     onClick={() => navigate(`/listas-compra/historial-listas-compra`)}
-                    className="cursor-pointer inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 sm:w-auto"
+                    className="mr-15 cursor-pointer inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 sm:w-auto"
                 >
                     <ClipboardList size={18}/>
                     Historial

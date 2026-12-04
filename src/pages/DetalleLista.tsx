@@ -6,6 +6,9 @@ import ModalAgregarProductoLista from "../components/modalAgregarProductoLista";
 import ModalEditarCantidad from "../components/modalEditarCantidad";
 import ModalConfirmarEliminar from "../components/modalConfirmarEliminar";
 import { formatearCantidad } from "../utils/formatearCantidad";
+import toast from "react-hot-toast";
+import { useAuth } from "../context/useAuth";
+
 import {
     ArrowLeft,
     Store,
@@ -17,9 +20,13 @@ import {
     Trash2,
     ClipboardList,
     SearchX,
+    AlertTriangle,
+    LoaderCircle,
 } from "lucide-react";
 
-type ItemLista = ListaDetalle["detalle_lista"][number]
+type ItemLista = ListaDetalle["detalle_lista"][number] & {
+    cantidad_surtida?: number | null;
+};
 
 export default function DetalleLista() {
     const navigate = useNavigate();
@@ -34,6 +41,11 @@ export default function DetalleLista() {
     const [detalleEditar, setDetalleEditar] = useState<number | null>(null);
     const [nombre, setNombre] = useState("");
     const [autorizacionComprobada, setAutorizacionComprobada] = useState(false);
+    const { esAdmin } = useAuth();
+
+    const [mostrarModalEliminarAdmin, setMostrarModalEliminarAdmin] = useState(false);
+    const [procesandoEliminacion, setProcesandoEliminacion] = useState(false);
+    const [cantidadSurtidaEliminar, setCantidadSurtidaEliminar] = useState(0);
 
 
     const cargarLista = useCallback(async () => {
@@ -49,6 +61,7 @@ export default function DetalleLista() {
                 detalle_lista(
                     id,
                     cantidad,
+                    cantidad_surtida,
                     producto:producto_id(
                         id,
                         nombre,
@@ -178,6 +191,51 @@ export default function DetalleLista() {
     }
     const estadoPendiente = lista.estado === "pendiente";
     const estadoSurtiendo = lista.estado === "surtiendo";
+
+    const confirmarEliminacion = async () => {
+        if (!detalleEliminar) return;
+
+        setProcesandoEliminacion(true);
+
+        try {
+            const { data, error } = await supabase.rpc(
+                "gestionar_eliminacion_producto_lista",
+                {
+                    p_detalle_id: detalleEliminar,
+                    p_motivo: null,
+                }
+            );
+
+            if (error) {
+                console.error("Error al gestionar eliminación:", error);
+                toast.error(error.message || "No fue posible procesar la eliminación");
+                throw error;
+            }
+
+            const respuesta = data as {
+                resultado?: string;
+                solicitud_id?: number;
+            } | null;
+
+            if (respuesta?.resultado === "eliminado") {
+                toast.success("Producto eliminado correctamente");
+            } else if (respuesta?.resultado === "solicitud_creada") {
+                toast.success("Solicitud enviada a los administradores");
+            } else {
+                toast.error("La operación no devolvió un resultado válido");
+                throw new Error("Respuesta inesperada al gestionar la eliminación");
+            }
+
+            await cargarLista();
+
+            setMostrarModalEliminar(false);
+            setMostrarModalEliminarAdmin(false);
+            setDestalleEliminar(null);
+            setCantidadSurtidaEliminar(0);
+        } finally {
+            setProcesandoEliminacion(false);
+        }
+    };
 
 
     return (
@@ -453,9 +511,17 @@ export default function DetalleLista() {
 
                                                 <button
                                                     onClick={() => {
+                                                        const cantidadSurtida = Number(item.cantidad_surtida ?? 0);
+
                                                         setDestalleEliminar(item.id);
-                                                        setMostrarModalEliminar(true);
                                                         setNombre(item.producto.nombre);
+                                                        setCantidadSurtidaEliminar(cantidadSurtida);
+
+                                                        if (esAdmin && cantidadSurtida > 0) {
+                                                            setMostrarModalEliminarAdmin(true);
+                                                        } else {
+                                                            setMostrarModalEliminar(true);
+                                                        }
                                                     }}
                                                     className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
                                                 >
@@ -514,22 +580,109 @@ export default function DetalleLista() {
             <ModalConfirmarEliminar
                 open={mostrarModalEliminar}
                 nombre={nombre}
-                onClose={() => setMostrarModalEliminar(false)}
-                onConfirm={async () => {
-                    if (!detalleEliminar) return;
-                    const { error } = await supabase.rpc(
-                        "eliminar_producto_lista",
-                        {
-                            p_detalle_id: detalleEliminar,
-                        }
-                    );
-                    if (!error) {
-                        await cargarLista();
-                    }
+                onClose={() => {
                     setMostrarModalEliminar(false);
                     setDestalleEliminar(null);
                 }}
+                onConfirm={confirmarEliminacion}
             />
+            {mostrarModalEliminarAdmin && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+                        <div className="p-5">
+                            <div className="flex items-center gap-3">
+                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50">
+                                    <AlertTriangle size={22} className="text-red-600" />
+                                </div>
+
+                                <div>
+                                    <h2 className="text-lg font-bold text-slate-800">
+                                        Eliminar producto con surtido
+                                    </h2>
+                                    <p className="text-xs text-slate-500">
+                                        Confirmación especial de administrador
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="mt-5">
+                                <p className="text-sm text-slate-600">
+                                    Estás a punto de eliminar permanentemente este producto
+                                    de la lista:
+                                </p>
+
+                                <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                    <p className="font-semibold text-slate-800">
+                                        {nombre}
+                                    </p>
+
+                                    <div className="mt-3 grid grid-cols-2 gap-3">
+                                        <div>
+                                            <p className="text-xs text-slate-500">
+                                                Cantidad solicitada
+                                            </p>
+                                            <p className="mt-1 text-lg font-bold text-slate-800">
+                                                {lista.detalle_lista.find(
+                                                    (item) => item.id === detalleEliminar
+                                                )?.cantidad ?? 0}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p className="text-xs text-slate-500">
+                                                Cantidad surtida
+                                            </p>
+                                            <p className="mt-1 text-lg font-bold text-red-600">
+                                                {cantidadSurtidaEliminar}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="mt-4 rounded-lg border border-red-100 bg-red-50 p-3">
+                                    <p className="text-xs leading-relaxed text-red-700">
+                                        Este producto ya tiene unidades surtidas. Al continuar,
+                                        se eliminará de la lista. Esta acción no se puede deshacer.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setMostrarModalEliminarAdmin(false);
+                                        setDestalleEliminar(null);
+                                    }}
+                                    disabled={procesandoEliminacion}
+                                    className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    Cancelar
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => void confirmarEliminacion()}
+                                    disabled={procesandoEliminacion}
+                                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {procesandoEliminacion ? (
+                                        <>
+                                            <LoaderCircle size={17} className="animate-spin" />
+                                            Eliminando...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Trash2 size={17} />
+                                            Eliminar definitivamente
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

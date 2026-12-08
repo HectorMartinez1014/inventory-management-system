@@ -1,73 +1,89 @@
-# React + TypeScript + Vite
+# Inventory Management System
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A web-based inventory management system developed to manage products, stock levels, purchase requests, and inventory operations across multiple store branches.
 
-Currently, two official plugins are available:
+The application was designed to support the daily operations of a real company, plasticos sayula, centralizing inventory management and improving coordination between store branches and the warehouse.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Features
 
-## React Compiler
+- **Role-Based Access:** Different permissions for administrators, warehouse staff, and store employees.
+- **Multi-Branch Inventory:** Manage inventory across multiple store locations.
+- **Stock Management:** Track product quantities, available stock, and inventory movements.
+- **Stock Requests:** Store employees can submit product requests to the warehouse.
+- **Warehouse Fulfillment:** Warehouse staff can review, process, and fulfill store requests.
+- **Real-Time Updates:** Keep inventory request information synchronized across users.
+- **Product Management:** Manage products, suppliers, and product presentations.
+- **Purchase Management:** Register and manage purchase-related operations.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Technologies
 
-## Expanding the ESLint configuration
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Supabase
+- PostgreSQL
+- Supabase Auth
+- Supabase Realtime
+- Git & GitHub
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Architecture Overview
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+The application uses React and TypeScript for the frontend, while Supabase provides backend services, including PostgreSQL database management, authentication, and real-time communication.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+The system organizes users according to their roles and branch assignments, allowing each type of user to access the operations relevant to their responsibilities.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm
+- A Supabase project
+
+### Installation
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/HectorMartinez1014/Sistema-inventario-PS.git
+   ```
+
+2. Navigate to the project directory:
+
+   ```bash
+   cd Sistema-inventario-PS/inventario-bodega
+   ```
+
+3. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+4. Create a `.env` file in the project root and configure your Supabase credentials using `.env.example` as a reference.
+
+5. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+## Environment Variables
+
+The application requires the following environment variables:
+
+```env
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Never expose private keys or service role credentials in frontend environment variables.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Author
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+**Hector Alejandro Martinez Figueroa**
+
+Computer Systems Engineering Graduate
+
+[GitHub](https://github.com/HectorMartinez1014)

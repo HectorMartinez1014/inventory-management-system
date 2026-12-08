@@ -24,3 +24,4 @@ export * from "./formularioGanancia";
 export * from "./registroSucursal";
 export * from "./sucursalF";
 export * from "./formularioSucursal";
+export * from "./productoCompra";

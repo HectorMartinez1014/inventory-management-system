@@ -1,10 +1,10 @@
-import type { Producto, PreciosProveedor } from "../types";
-import { useEffect, useRef, useState } from "react";
+import type { ProductoCompra, PreciosProveedor } from "../types";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 type Props = {
     open: boolean;
-    producto: Producto | null;
+    producto: ProductoCompra | null;
     proveedorId: number | null,
     precio: number;
     cantidadCompra: number;
@@ -12,9 +12,10 @@ type Props = {
     pesoTotal: number | null;
     setPesoTotal: (value: number | null) => void;
     onClose: () => void;
-    onConfirm: (precio: number) => void;
+    onConfirm: (precio: number) => Promise<void> | void;
     setPrecio: (value: number) => void;
     setCantidad: (value: number) => void;
+    precioCargando: boolean;
 };
 
 export default function ModalProducto({
@@ -22,6 +23,7 @@ export default function ModalProducto({
     producto,
     proveedorId,
     precio,
+    precioCargando,
     cantidadCompra,
     otrosPrecios,
     pesoTotal,
@@ -46,6 +48,8 @@ export default function ModalProducto({
         : cantidadCompra * precioFinal;
     const inputPrecioFinalRef = useRef<HTMLInputElement>(null);
     const inputPrecioBase = useRef<HTMLInputElement>(null);
+    const [confirmando, setConfirmando] = useState(false);
+    const confirmandoRef = useRef(false);
 
 
     const cambiarPrecioBase = (valor: number) => {
@@ -57,6 +61,54 @@ export default function ModalProducto({
             setPrecioFinal(valor);
         }
     };
+
+    const confirmar = async () => {
+        if (precioCargando || confirmandoRef.current) return;
+
+        if (producto?.requiere_peso && (!pesoTotal || pesoTotal <= 0)) {
+            toast.error("Debes capturar el peso total");
+            return;
+        }
+        if (!Number.isFinite(Number(precioFinal)) || Number(precioFinal) <= 0) {
+            toast.error("El precio debe ser mayor a $0");
+            return;
+        }
+
+        confirmandoRef.current = true;
+        setConfirmando(true);
+
+        try {
+            setPrecio(precioFinal);
+            await onConfirm(precioFinal);
+        } catch (error) {
+            console.error("Error al confirmar producto:", error);
+            confirmandoRef.current = false;
+            setConfirmando(false);
+        }
+    };
+
+    useLayoutEffect(() => {
+        if (!open) return;
+
+        setPrecioFinal(precio);
+
+        setPrecioBase(
+            usaImpuesto
+                ? Number((precio / (1 + tasa)).toFixed(2))
+                : precio
+        );
+    }, [precio, producto?.id, open, usaImpuesto, tasa]);
+
+    useEffect(() => {
+        if (!open) {
+            confirmandoRef.current = false;
+            setConfirmando(false);
+            return;
+        }
+
+        confirmandoRef.current = false;
+        setConfirmando(false);
+    }, [open, producto?.id]);
 
     const cambiarPrecioFinal = (valor: number) => {
         valor = Math.max(0, valor);
@@ -100,16 +152,11 @@ export default function ModalProducto({
     return (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
         onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                    e.preventDefault();
-                    if (producto.requiere_peso && (!pesoTotal || pesoTotal <= 0)) {
-                        toast.error("Debes capturar el peso")
-                        return;
-                    }
-                    setPrecio(precioFinal);
-                    onConfirm(precioFinal);
-                }
-             }}
+            if (e.key === "Enter") {
+                e.preventDefault();
+                void confirmar();
+            }
+        }}
         >
             <div className="bg-white max-w-lg w-full rounded-2xl shadow-xl p-6 space-y-4">
                 <div className="border-b pb-4">
@@ -117,7 +164,7 @@ export default function ModalProducto({
                         {producto.nombre}
                     </h2>
                     <p className="text-sm text-gray-500 mt-1">
-                        Código: {producto.codigo_barras}
+                        Código: {producto.codigo_barras || "Sin código"}
                     </p>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -129,7 +176,7 @@ export default function ModalProducto({
                             type="number" 
                             onFocus={(e) => e.target.select()}
                             min={0}
-                            ref={inputPrecioBase}
+                            disabled={precioCargando || !usaImpuesto}
                             step="0.01"
                             onKeyDown={(e) => {
                                 if (e.key === "-") {
@@ -142,7 +189,6 @@ export default function ModalProducto({
                                 }
                             }}
                             value={precioBase}
-                            disabled={!usaImpuesto}
                             onChange={(e) => cambiarPrecioBase(Number(e.target.value))}
                             className={`w-full border rounded-xl p-3 outline-none transition ${
                                 usaImpuesto
@@ -162,6 +208,7 @@ export default function ModalProducto({
                             type="number" 
                             ref={inputPrecioFinalRef}
                             onFocus={(e) => e.target.select()}
+                            disabled={precioCargando}
                             value={precioFinal}
                             min={0}
                             step="0.01"
@@ -274,17 +321,16 @@ export default function ModalProducto({
                         Cancelar
                     </button>
                     <button
-                        onClick={() => {
-                             if (producto.requiere_peso && (!pesoTotal || pesoTotal <= 0)) {
-                                toast.error("Debes capturar el peso total")
-                                return;
-                             }
-                            setPrecio(precioFinal);
-                            onConfirm(precioFinal);
-                        }}
-                        className="px-5 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-95 transition font-semibold shadow-md cursor-pointer"
+                        type="button"
+                        onClick={() => void confirmar()}
+                        disabled={precioCargando || confirmando}
+                        className="px-5 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-95 transition font-semibold shadow-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        Agregar
+                        {precioCargando
+                            ? "Cargando precio..."
+                            : confirmando
+                                ? "Agregando..."
+                                : "Agregar"}
                     </button>
                 </div>
             </div>

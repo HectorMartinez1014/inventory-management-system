@@ -226,7 +226,7 @@ export default function ModalDetalleCompra({open, compraId, onClose}:Props) {
                                                             </td>
                                                             <td className="px-4 py-3.5 text-center text-gray-700">
                                                                 {cantidad}{" "}
-                                                                {detalle.producto?.unidad_compra ?? ""}
+                                                                {detalle.producto?.unidad_compra ?? ""}{cantidad != 1 && (detalle.producto?.unidad_compra != "kg") ? "s" : ""}
                                                             </td>
                                                             <td className="px-4 py-3.5 text-center text-gray-700">
                                                                 ${precio.toFixed(2)}
@@ -274,7 +274,7 @@ export default function ModalDetalleCompra({open, compraId, onClose}:Props) {
                                                             </p>
                                                             <p className="mt-1 text-sm text-gray-500">
                                                                 {cantidad}{" "}
-                                                                {detalle.producto?.unidad_compra ?? ""}
+                                                                {detalle.producto?.unidad_compra ?? ""}{cantidad != 1 && (detalle.producto?.unidad_compra != "kg") ? "s" : ""}
                                                                 {" × "}
                                                                 ${precio.toFixed(2)}
                                                             </p>

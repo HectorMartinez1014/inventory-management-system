@@ -388,7 +388,7 @@ export default function Inventario() {
                                                             producto.stock_actual
                                                         )}{" "}
                                                         <span>
-                                                            {producto.unidad_stock}{producto.stock_actual !== 1 ? "s" : ""}
+                                                            {producto.unidad_stock}{producto.stock_actual !== 1 && (producto.unidad_stock != "kg") ? "s" : ""}
                                                         </span>
                                                     </td>
                                                     <td className="px-5 py-4 text-center text-gray-600">

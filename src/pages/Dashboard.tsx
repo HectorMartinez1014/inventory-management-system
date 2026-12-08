@@ -1059,11 +1059,11 @@ export default function Dashboard() {
         </section>
 
         <section
-          onClick={() => navigate("/ganancias-mensuales")}
+          onClick={() => navigate("/inventario")}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
-              navigate("/ganancias-mensuales");
+              navigate("/inventario");
             }
           }}
           role="link"

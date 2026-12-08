@@ -108,7 +108,7 @@
                     },
                 ];
             }
-            const capacidadPrimera = 12;
+            const capacidadPrimera = 18;
             const capacidadIntermedia = 25;
             const capacidadUltima = 18;
 

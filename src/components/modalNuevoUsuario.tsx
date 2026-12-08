@@ -3,6 +3,7 @@ import type { Sucursal } from "../types";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
+import { useModalEscape } from "../hooks/useModalEscape";
 
 type Props = {
     open: boolean;
@@ -230,11 +231,13 @@ export default function ModalNuevoUsuario({open, onClose, onUsuarioCreado}: Prop
         };
     }, [open]);
 
+    useModalEscape(open, close, loading)
+
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={close}>
-            <div className="bg-white w-full max-w-2xl rounded-4xl max-h-[90vh] shadow-2xl overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+            <div className="bg-white w-full max-w-2xl rounded-4xl max-h-[90vh] shadow-2xl overflow-y-auto">
                 <div className="flex items-center justify-between p-6 border-b border-gray-100">
                     <div className="flex items-center gap-4">
                         <div className="shrink-0 w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">

@@ -21,6 +21,7 @@ interface DatosConversion {
     unidad_stock: string | null;
     unidad_compra: string | null;
     factor_compra: number | string | null;
+    requiere_peso: boolean;
 }
 
 const moneda = (valor: number) =>
@@ -67,7 +68,7 @@ export default function ModalProveedoresProductos({ open, producto, onClose, }: 
 
                 supabase
                     .from("productos")
-                    .select("unidad_stock, unidad_compra, factor_compra")
+                    .select("unidad_stock, unidad_compra, factor_compra, requiere_peso")
                     .eq("id", producto.id)
                     .single(),
             ]);
@@ -94,8 +95,10 @@ export default function ModalProveedoresProductos({ open, producto, onClose, }: 
     const factor = Number(conversion?.factor_compra);
     const unidadCompra = conversion?.unidad_compra;
     const unidadStock = conversion?.unidad_stock || producto.unidad_stock;
+    const requierePeso = conversion?.requiere_peso === true;
 
-    const puedeComparar = Boolean(unidadCompra) && Number.isFinite(factor) && factor > 0;
+    const puedeComparar = requierePeso ||
+        (Boolean(unidadCompra) && Number.isFinite(factor) && factor > 0);
 
     const preciosValidos = precios
         .map((item) => ({
@@ -111,7 +114,9 @@ export default function ModalProveedoresProductos({ open, producto, onClose, }: 
     const costosUnitarios = puedeComparar
         ? preciosValidos.map((item) => ({
             ...item,
-            costoUnitario: item.precioNumerico / factor,
+            costoUnitario: requierePeso
+                ? item.precioNumerico
+                : item.precioNumerico / factor,
         }))
         : [];
 
@@ -170,8 +175,11 @@ export default function ModalProveedoresProductos({ open, producto, onClose, }: 
                                 {unidadCompra || "No definida"}
                             </p>
                             <p className="mt-1 text-xs text-gray-500">
-                                {puedeComparar
-                                    ? `${cantidad(factor)} ${unidadStock} por unidad de compra` : "Conversión pendiente"
+                                {requierePeso
+                                    ? "Precio y comparación por kilogramo"
+                                    : puedeComparar
+                                        ? `${cantidad(factor)} ${unidadStock} por unidad de compra`
+                                        : "Conversión pendiente"
                                 }
                             </p>
                         </div>
@@ -214,8 +222,17 @@ export default function ModalProveedoresProductos({ open, producto, onClose, }: 
                             {precios.map((item) => {
                                 const precio = Number(item.precio);
                                 const valido = Number.isFinite(precio) && precio > 0;
-                                const costoUnitario = valido && puedeComparar ? precio / factor : null;
-                                const esMasEconomico = costoUnitario !== null && costoMinimo !== null && Math.abs(costoUnitario - costoMinimo) < 0.000001;
+
+                                const costoUnitario = valido && puedeComparar
+                                    ? requierePeso
+                                        ? precio
+                                        : precio / factor
+                                    : null;
+
+                                const esMasEconomico =
+                                    costoUnitario !== null &&
+                                    costoMinimo !== null &&
+                                    Math.abs(costoUnitario - costoMinimo) < 0.000001;
 
                                 return (
                                     <article
@@ -257,16 +274,18 @@ export default function ModalProveedoresProductos({ open, producto, onClose, }: 
                                                 )}
                                                 <p className="mt-1 text-xs text-gray-500">
                                                     Por{" "}
-                                                    {unidadCompra ||
-                                                        "unidad de compra no definida"}
+                                                    {requierePeso
+                                                        ? "kilogramo"
+                                                        : unidadCompra || "unidad de compra no definida"}
                                                 </p>
                                             </div>
                                         </div>
                                         {valido && costoUnitario !== null && (
                                             <div className="mt-3 border-t border-gray-200/80 pt-3">
                                                 <p className="text-sm text-gray-600">
-                                                    Costo equivalente por{" "}
-                                                    {unidadStock}
+                                                    {requierePeso
+                                                        ? "Costo por kilogramo"
+                                                        : `Costo equivalente por ${unidadStock}`}
                                                 </p>
                                                 <p className="mt-1 font-semibold text-gray-900">
                                                     {moneda(costoUnitario)}

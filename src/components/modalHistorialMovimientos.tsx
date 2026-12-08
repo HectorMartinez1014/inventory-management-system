@@ -403,7 +403,7 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("todos")}
-                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                                className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "todos"
                                         ? "border-blue-200 bg-blue-50 text-blue-700"
                                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
@@ -414,7 +414,7 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("hoy")}
-                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                                className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "hoy"
                                         ? "border-blue-200 bg-blue-50 text-blue-700"
                                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50" 
@@ -425,7 +425,7 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("ayer")}
-                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                                className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "ayer"
                                         ? "border-blue-200 bg-blue-50 text-blue-700"
                                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50" 
@@ -436,7 +436,7 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("semana")}
-                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                                className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "semana"
                                         ? "border-blue-200 bg-blue-50 text-blue-700"
                                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
@@ -447,7 +447,7 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("mes")}
-                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                                className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "mes"
                                         ? "border-blue-200 bg-blue-50 text-blue-700"
                                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
@@ -458,7 +458,7 @@ export default function ModalHistorialMovimientos({ open, onClose }: Props) {
                             <button
                                 type="button"
                                 onClick={() => aplicarFiltroFecha("personalizado")}
-                                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                                className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition ${
                                     filtroFecha === "personalizado"
                                         ? "border-blue-200 bg-blue-50 text-blue-700"
                                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"

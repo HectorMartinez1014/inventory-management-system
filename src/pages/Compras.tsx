@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabase";
-import type { ItemCompra, Producto, Proveedor, PreciosProveedor } from "../types"
-import { useEffect, useState, useRef } from "react"
+import type { ItemCompra, ProductoCompra, Proveedor, PreciosProveedor } from "../types"
+import { useEffect, useState, useRef, useCallback } from "react"
 import toast from "react-hot-toast";
 import ModalProducto from "../components/modalProducto";
 import { Pencil, Trash2, StickyNote, Laptop, History, Search, X } from "lucide-react";
@@ -8,16 +8,23 @@ import { useNavigate } from "react-router-dom";
 import { useNavigationGuard } from "../context/useNavigationGuard";
 import { useAuth } from "../context/useAuth";
 
+type PrecioProductoRPC = {
+    id: number;
+    proveedor_id: number;
+    precio: number;
+    proveedor_nombre: string;
+};
+
 export default function Compras() {
     const { esAdmin } = useAuth();
     const [items, setItems] = useState<ItemCompra[]>([]);
     const [busqueda, setBusqueda] = useState("");
-    const [resultados, SetResultados] = useState<Producto[]>([]);
+    const [resultados, SetResultados] = useState<ProductoCompra[]>([]);
     const [indiceSeleccionado, setIndiceSeleccionado] = useState(0);
     const [proveedorId, setProveedorId] = useState<number | null>(null);
     const [proveedores, setProveedores] = useState<Proveedor[]>([]);
     const [modalOpen, setModalOpen] = useState(false);
-    const [productoSeleccionado, setProductoSeleccionado] = useState<Producto | null>(null);
+    const [productoSeleccionado, setProductoSeleccionado] = useState<ProductoCompra | null>(null);
     const [precioModal, setPrecioModal] = useState(0);
     const [cantidadModal, setCantidadModal] = useState(1);
     const [pesoTotalModal, setPesoTotalModal] = useState<number | null>(null);
@@ -34,65 +41,88 @@ export default function Compras() {
     const inputBuscarProductoRef = useRef<HTMLInputElement>(null);
     const { setHayCambiosSinGuardar } = useNavigationGuard();
     const inputProveedorRef = useRef<HTMLSelectElement>(null);
+    const [cargandoPrecio, setCargandoPrecio] = useState(false);
+    const [buscandoProductos, setBuscandoProductos] = useState(false);
+
+    const solicitudBusquedaRef = useRef(0);
+    const solicitudPrecioRef = useRef(0);
+    const modalOperacionRef = useRef(false);
+    const confirmandoRef = useRef(false);
     const navigate = useNavigate();
 
-    const abrirModal = async (producto: Producto) => {
+    const abrirModal = async (producto: ProductoCompra) => {
         if (!proveedorId) {
             toast.error("Debes seleccionar un proveedor");
             return;
         }
+
+        // Evitar abrir más de un modal simultáneamente.
+        if (modalOperacionRef.current) return;
+
+        modalOperacionRef.current = true;
+        confirmandoRef.current = false;
+
+        const solicitud = ++solicitudPrecioRef.current;
+        const proveedorSeleccionado = proveedorId;
+
         setModoEdicion(false);
         setProductoSeleccionado(producto);
         setCantidadModal(1);
         setPesoTotalModal(null);
-        console.log(producto)
-        const { data, error } = await supabase
-            .from("precios_producto")
-            .select(`
-                *, proveedores(nombre)    
-            `)
-            .eq("producto_id", producto.id)
-            .order("created_at", { ascending: false });
+        setOtrosPrecios([]);
+        setPrecioModal(0);
 
-        if (error) {
-            toast.error("Error al cargar precios");
-            return;
-        }
-
-        const preciosUnicos = Object.values(
-            (data || []).reduce((acc, curr) => {
-                if (!acc[curr.proveedor_id]) {
-                    acc[curr.proveedor_id] = curr;
-                }
-                return acc;
-            }, {} as Record<number, PreciosProveedor>)
-        ) as PreciosProveedor[];
-
-        setOtrosPrecios(preciosUnicos);
-        const precioProveedor = data
-            ?.filter(p => Number(p.proveedor_id) === Number(proveedorId))
-            ?.sort((a, b) =>
-                new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
-        if (precioProveedor) {
-            setPrecioModal(Number(precioProveedor.precio));
-        } else {
-            setPrecioModal(producto.precio ?? 0)
-        }
+        setCargandoPrecio(true);
         setModalOpen(true);
-    };
 
-    const actualizarItemPrecio = (id: number, precio: number) => {
-        setItems(prev =>
-            prev.map(item =>
-                item.producto_id === id
-                    ? { ...item, precio }
-                    : item
-            )
-        );
+        try {
+            const { data, error } = await supabase.rpc(
+                "obtener_ultimos_precios_producto",
+                {
+                    p_producto_id: producto.id
+                }
+            );
+
+            if (solicitud !== solicitudPrecioRef.current) return;
+
+            if (error) throw error;
+
+            const preciosUnicos: PreciosProveedor[] = (
+                (data ?? []) as PrecioProductoRPC[]
+            ).map((p) => ({
+                id: p.id,
+                proveedor_id: p.proveedor_id,
+                precio: Number(p.precio),
+                proveedores: {
+                    nombre: p.proveedor_nombre
+                }
+            }));
+
+            setOtrosPrecios(preciosUnicos);
+
+            const precioProveedor = preciosUnicos.find(
+                p => Number(p.proveedor_id) === Number(proveedorSeleccionado)
+            );
+
+            if (precioProveedor) {
+                setPrecioModal(precioProveedor.precio);
+            }
+        } catch (error) {
+            if (solicitud !== solicitudPrecioRef.current) return;
+
+            console.error("Error al cargar precios:", error);
+            toast.error("No se pudieron cargar los precios anteriores. Verifica el precio antes de agregar.");
+        } finally {
+            if (solicitud === solicitudPrecioRef.current) {
+                setCargandoPrecio(false);
+            }
+        }
     };
 
     const guardarPrecio = async (nuevoPrecio: number) => {
-        if (!productoSeleccionado || !proveedorId) return;
+        if (!productoSeleccionado || !proveedorId) {
+            throw new Error("No hay producto o proveedor seleccionado");
+        }
 
         const precioActual = otrosPrecios.find(
             p => p.proveedor_id === proveedorId
@@ -102,37 +132,39 @@ export default function Compras() {
             return;
         }
 
-        try {
+        const { error } = await supabase
+            .from("precios_producto")
+            .insert({
+                producto_id: productoSeleccionado.id,
+                proveedor_id: proveedorId,
+                precio: nuevoPrecio
+            });
 
-            const { error } = await supabase
-                .from("precios_producto")
-                .insert({
-                    producto_id: productoSeleccionado.id,
-                    proveedor_id: proveedorId,
-                    precio: nuevoPrecio
-                });
-            if (error) throw error;
-        } catch (err) {
-            toast.error("Error al guardar precio")
-            console.error(err);
-        }
+        if (error) throw error;
     };
 
-    const agregarProducto = (producto: Producto) => {
+    const agregarProducto = (producto: ProductoCompra) => {
         abrirModal(producto);
     };
 
     const buscarPorCodigo = async (codigo: string) => {
-        if (cargandoRef.current) return;
+        if (cargandoRef.current || modalOperacionRef.current) return;
 
         cargandoRef.current = true;
-
         setBusqueda("");
 
         try {
             const { data, error } = await supabase
                 .from("productos")
-                .select("*")
+                .select(`
+                    id,
+                    codigo_barras,
+                    nombre,
+                    impuesto,
+                    usa_impuesto,
+                    requiere_peso,
+                    unidad_compra
+                `)
                 .eq("codigo_barras", codigo)
                 .maybeSingle();
 
@@ -148,7 +180,6 @@ export default function Compras() {
                     id: "producto-no-encontrado",
                 });
 
-                // Mantener el cursor listo para el siguiente escaneo
                 setTimeout(() => {
                     inputBusquedaRef.current?.focus();
                     inputBusquedaRef.current?.select();
@@ -160,55 +191,71 @@ export default function Compras() {
             SetResultados([]);
             setIndiceSeleccionado(0);
 
-            // Abrir el modal de precio/cantidad
             agregarProducto(data);
+
         } finally {
             cargandoRef.current = false;
-
         }
     };
 
     const confirmarAgregar = async (nuevoPrecio: number) => {
-        if (!productoSeleccionado) return;
-
-        await guardarPrecio(nuevoPrecio);
-
-        const existe = items.find(i => i.producto_id === productoSeleccionado?.id);
-
-        if (existe) {
-            actualizarItemCantidad(
-                productoSeleccionado.id,
-                modoEdicion
-                    ? cantidadModal
-                    : existe.cantidad_compra + cantidadModal,
-                pesoTotalModal
-            );
-            actualizarItemPrecio(productoSeleccionado.id, nuevoPrecio)
-        } else {
-            setItems(prev => [
-                ...prev,
-                {
-                    producto_id: productoSeleccionado.id,
-                    producto: productoSeleccionado,
-                    nombre: productoSeleccionado.nombre,
-                    codigo_barras: String(productoSeleccionado.codigo_barras),
-                    cantidad_compra: cantidadModal,
-                    peso_total: pesoTotalModal,
-                    precio: nuevoPrecio
-                }
-            ]);
+        if (!productoSeleccionado || confirmandoRef.current) return;
+        if (!Number.isFinite(Number(nuevoPrecio)) || Number(nuevoPrecio) <= 0) {
+            toast.error("El precio debe ser mayor a $0");
+            return;
         }
-        cerrarModal();
-    }
+        confirmandoRef.current = true;
 
-    const actualizarItemCantidad = (id: number, cantidad: number, pesoTotal: number | null) => {
-        setItems(prev =>
-            prev.map(item =>
-                item.producto_id === id
-                    ? { ...item, cantidad_compra: cantidad, peso_total: pesoTotal }
-                    : item
-            )
-        );
+        try {
+            await guardarPrecio(nuevoPrecio);
+
+            const producto = productoSeleccionado;
+            const cantidad = cantidadModal;
+            const peso = pesoTotalModal;
+            const edicion = modoEdicion;
+
+            setItems(prev => {
+                const existe = prev.some(
+                    item => item.producto_id === producto.id
+                );
+
+                if (existe) {
+                    return prev.map(item => {
+                        if (item.producto_id !== producto.id) return item;
+
+                        return {
+                            ...item,
+                            cantidad_compra: edicion
+                                ? cantidad
+                                : item.cantidad_compra + cantidad,
+                            peso_total: peso,
+                            precio: nuevoPrecio,
+                        };
+                    });
+                }
+
+                return [
+                    ...prev,
+                    {
+                        producto_id: producto.id,
+                        producto,
+                        nombre: producto.nombre,
+                        codigo_barras: producto.codigo_barras ?? "",
+                        cantidad_compra: cantidad,
+                        peso_total: peso,
+                        precio: nuevoPrecio,
+                    },
+                ];
+            });
+
+            cerrarModal();
+
+        } catch (error) {
+            console.error("Error al agregar producto:", error);
+            toast.error("No se pudo agregar el producto");
+            confirmandoRef.current = false;
+            throw error;
+        }
     };
 
     const eliminarItem = (index: number) => {
@@ -224,12 +271,20 @@ export default function Compras() {
     );
 
     const cerrarModal = () => {
+        // Invalidar cualquier consulta de precio que siga pendiente.
+        solicitudPrecioRef.current++;
+
+        modalOperacionRef.current = false;
+        confirmandoRef.current = false;
+
+        setCargandoPrecio(false);
         setModalOpen(false);
+
         setTimeout(() => {
             inputBusquedaRef.current?.focus();
             inputBusquedaRef.current?.select();
         }, 0);
-    }
+    };
 
     useEffect(() => {
         const obtenerProveedores = async () => {
@@ -248,26 +303,67 @@ export default function Compras() {
     }, []);
 
     useEffect(() => {
-        if (!modalBuscarOpen || busquedaProducto.trim().length < 2) {
+        if (!modalBuscarOpen) {
             SetResultados([]);
+            setBuscandoProductos(false);
             return;
         }
 
+        const termino = busquedaProducto.trim();
+
+        if (termino.length < 2) {
+            SetResultados([]);
+            setBuscandoProductos(false);
+            return;
+        }
+
+        const solicitud = ++solicitudBusquedaRef.current;
+
+        SetResultados([]);
+        setIndiceSeleccionado(0);
+        setBuscandoProductos(true);
+
         const timeout = setTimeout(async () => {
-            const { data, error } = await supabase
-                .from("productos")
-                .select("*")
-                .ilike("nombre", `%${busquedaProducto.trim()}%`)
-                .limit(10);
-            if (error) {
+            try {
+                const { data, error } = await supabase
+                    .from("productos")
+                    .select(`
+                        id,
+                        codigo_barras,
+                        nombre,
+                        impuesto,
+                        usa_impuesto,
+                        requiere_peso,
+                        unidad_compra
+                    `)
+                    .ilike("nombre", `%${termino}%`)
+                    .limit(10);
+
+                if (solicitud !== solicitudBusquedaRef.current) return;
+
+                if (error) throw error;
+
+                SetResultados(data || []);
+                setIndiceSeleccionado(0);
+
+            } catch (error) {
+                if (solicitud !== solicitudBusquedaRef.current) return;
+
                 console.error("Error al buscar productos:", error);
                 SetResultados([]);
-                return;
+
+            } finally {
+                if (solicitud === solicitudBusquedaRef.current) {
+                    setBuscandoProductos(false);
+                }
             }
-            SetResultados(data || []);
-            setIndiceSeleccionado(0);
-        }, 300);
-        return () => clearTimeout(timeout);
+        }, 150);
+
+        return () => {
+            clearTimeout(timeout);
+            solicitudBusquedaRef.current++;
+        };
+
     }, [busquedaProducto, modalBuscarOpen]);
 
     const registrarCompra = async () => {
@@ -317,7 +413,7 @@ export default function Compras() {
         }
     };
 
-    const abrirBusquedaProductos = () => {
+    const abrirBusquedaProductos = useCallback(() => {
         if (!proveedorId) {
             toast.error("Debes seleccionar un proveedor");
             return;
@@ -331,7 +427,7 @@ export default function Compras() {
         setTimeout(() => {
             inputBuscarProductoRef.current?.focus();
         }, 100);
-    };
+    }, [proveedorId]);
 
     const cerrarBusquedaProductos = () => {
         setModalBuscarOpen(false);
@@ -365,7 +461,7 @@ export default function Compras() {
         return () => {
             window.removeEventListener("keydown", manejarAtajos);
         };
-    }, [modalOpen, modalBuscarOpen, proveedorId])
+    }, [modalOpen, modalBuscarOpen, proveedorId, abrirBusquedaProductos])
 
     useEffect(() => {
         if (items.length === 0) return;
@@ -382,20 +478,6 @@ export default function Compras() {
         };
     }, [items.length]);
 
-    useEffect(() => {
-        if (items.length === 0) return;
-
-        const advertirSalida = (event: BeforeUnloadEvent) => {
-            event.preventDefault();
-            event.returnValue = "";
-        };
-
-        window.addEventListener("beforeunload", advertirSalida);
-
-        return () => {
-            window.removeEventListener("beforeunload", advertirSalida);
-        };
-    }, [items.length]);
 
     return (
         <>
@@ -603,7 +685,7 @@ export default function Compras() {
                                             </span>
 
                                             <span className="text-center font-medium text-slate-700">
-                                                {item.cantidad_compra} {item.producto.unidad_compra}
+                                                {item.cantidad_compra} {item.producto.unidad_compra}{item.cantidad_compra != 1 && (item.producto.unidad_compra != "kg") ? "s" : ""}
                                                 {item.peso_total && (
                                                     <div className="text-xs text-gray-500">
                                                         {item.peso_total.toFixed(2)} kg
@@ -628,11 +710,18 @@ export default function Compras() {
                                                     onClick={() => {
                                                         const producto = item.producto;
 
-                                                        if (!producto) return;
+                                                        if (!producto || modalOperacionRef.current) return;
+
+                                                        modalOperacionRef.current = true;
+                                                        confirmandoRef.current = false;
+
                                                         setModoEdicion(true);
+                                                        setCargandoPrecio(false);
+                                                        setOtrosPrecios([]);
                                                         setProductoSeleccionado(producto);
                                                         setPrecioModal(item.precio ?? 0);
                                                         setCantidadModal(item.cantidad_compra ?? 1);
+                                                        setPesoTotalModal(item.peso_total ?? null);
                                                         setModalOpen(true);
                                                     }}
                                                     className="bg-blue-100 w-8 h-8 flex items-center justify-center rounded-lg text-blue-600 hover:bg-blue-200 transition cursor-pointer"
@@ -767,6 +856,20 @@ export default function Compras() {
                                             Escribe al menos 2 caracteres.
                                         </p>
                                     </div>
+                                ) : buscandoProductos ? (
+                                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                                        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                                            <Search size={22} className="animate-pulse" />
+                                        </div>
+
+                                        <p className="font-medium text-slate-600">
+                                            Buscando productos...
+                                        </p>
+
+                                        <p className="mt-1 text-sm text-slate-400">
+                                            Espera un momento.
+                                        </p>
+                                    </div>
                                 ) : resultados.length > 0 ? (
                                     <div className="space-y-1">
                                         {resultados.map((producto, index) => (
@@ -780,7 +883,7 @@ export default function Compras() {
                                                     setIndiceSeleccionado(0);
                                                     agregarProducto(producto);
                                                 }}
-                                                className={`flex w-full items-center justify-between gap-3 rounded-xl p-3 text-left transition ${index === indiceSeleccionado
+                                                className={`cursor-pointer flex w-full items-center justify-between gap-3 rounded-xl p-3 text-left transition ${index === indiceSeleccionado
                                                         ? "bg-blue-50 ring-1 ring-blue-200"
                                                         : "hover:bg-slate-50"
                                                     }`}
@@ -842,7 +945,7 @@ export default function Compras() {
                     </div>
                 )}
                 <ModalProducto
-                    key={`${productoSeleccionado?.id}-${precioModal}-${modalOpen}`}
+                    key={productoSeleccionado?.id ?? "sin-producto"}
                     open={modalOpen}
                     producto={productoSeleccionado}
                     proveedorId={proveedorId}
@@ -855,6 +958,7 @@ export default function Compras() {
                     setPesoTotal={setPesoTotalModal}
                     onClose={cerrarModal}
                     onConfirm={confirmarAgregar}
+                    precioCargando={cargandoPrecio}
                 />
             </div>
         </>

@@ -25,6 +25,8 @@ import type { FormEvent } from "react"
 import toast from "react-hot-toast"
 import { supabase } from "../lib/supabase"
 import type { FormularioGanancia, GananciaMensual, Sucursal, RegistroSucursal } from "../types"
+import { useModalEscape } from "../hooks/useModalEscape"
+import { useModalScroll } from "../hooks/useModalScroll"
 
 
 interface GastoSucursal  {
@@ -522,6 +524,42 @@ export default function GananciasMensuales() {
         }
     }
 
+    const cerrarModalActivo = () => {
+        if (gastoEliminando) {
+            if (!eliminandoGasto) {
+                setGastoEliminando(null);
+            }
+            return;
+        }
+
+        if (sucursalGasto) {
+            cerrarFormularioGasto();
+            return;
+        }
+
+        if (sucursalSeleccionada || esTianguis) {
+            cerrarFormulario();
+        }
+    };
+
+    const hayModalAbierto =
+        Boolean(gastoEliminando) ||
+        Boolean(sucursalGasto) ||
+        Boolean(sucursalSeleccionada) ||
+        esTianguis;
+
+    const hayOperacionEnCurso =
+        eliminandoGasto ||
+        guardandoGasto ||
+        guardando;
+
+    useModalEscape(
+        hayModalAbierto,
+        cerrarModalActivo,
+        hayOperacionEnCurso
+    );
+
+    useModalScroll(hayModalAbierto);
 
     return (
         <div className="min-h-full bg-gray-50/60 p-4 sm:p-6 lg:p-8">
@@ -1134,11 +1172,6 @@ export default function GananciasMensuales() {
             {(sucursalSeleccionada || esTianguis) && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
-                    onMouseDown={(e) => {
-                        if (e.target === e.currentTarget) {
-                            cerrarFormulario();
-                        }
-                    }}
                 >
                     <div
                         role="dialog"
@@ -1321,9 +1354,6 @@ export default function GananciasMensuales() {
             {sucursalGasto && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
-                    onMouseDown={(e) => {
-                        if (e.target === e.currentTarget) cerrarFormularioGasto()
-                    }}
                 >
                     <div
                         role="dialog"

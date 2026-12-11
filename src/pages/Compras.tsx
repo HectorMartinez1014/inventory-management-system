@@ -108,15 +108,16 @@ export default function Compras() {
                 setPrecioModal(precioProveedor.precio);
             }
         } catch (error) {
-            if (solicitud !== solicitudPrecioRef.current) return;
-
-            console.error("Error al cargar precios:", error);
-            toast.error("No se pudieron cargar los precios anteriores. Verifica el precio antes de agregar.");
+            if (solicitud === solicitudPrecioRef.current) {
+                console.error("Error al cargar precios:", error);
+                toast.error("No se pudieron cargar los precios anteriores. Verifica el precio antes de agregar.");
+            }
         } finally {
             if (solicitud === solicitudPrecioRef.current) {
                 setCargandoPrecio(false);
             }
         }
+
     };
 
     const guardarPrecio = async (nuevoPrecio: number) => {
@@ -303,68 +304,69 @@ export default function Compras() {
     }, []);
 
     useEffect(() => {
-        if (!modalBuscarOpen) {
-            SetResultados([]);
-            setBuscandoProductos(false);
-            return;
-        }
-
-        const termino = busquedaProducto.trim();
-
-        if (termino.length < 2) {
-            SetResultados([]);
-            setBuscandoProductos(false);
-            return;
-        }
-
-        const solicitud = ++solicitudBusquedaRef.current;
-
+    if (!modalBuscarOpen) {
         SetResultados([]);
-        setIndiceSeleccionado(0);
-        setBuscandoProductos(true);
+        setBuscandoProductos(false);
+        return;
+    }
 
-        const timeout = setTimeout(async () => {
-            try {
-                const { data, error } = await supabase
-                    .from("productos")
-                    .select(`
-                        id,
-                        codigo_barras,
-                        nombre,
-                        impuesto,
-                        usa_impuesto,
-                        requiere_peso,
-                        unidad_compra
-                    `)
-                    .ilike("nombre", `%${termino}%`)
-                    .limit(10);
+    const termino = busquedaProducto.trim();
 
-                if (solicitud !== solicitudBusquedaRef.current) return;
+    if (termino.length < 2) {
+        SetResultados([]);
+        setBuscandoProductos(false);
+        return;
+    }
 
-                if (error) throw error;
+    const solicitud = ++solicitudBusquedaRef.current;
+    let cancelada = false;
 
-                SetResultados(data || []);
-                setIndiceSeleccionado(0);
+    SetResultados([]);
+    setIndiceSeleccionado(0);
+    setBuscandoProductos(true);
 
-            } catch (error) {
-                if (solicitud !== solicitudBusquedaRef.current) return;
+    const timeout = setTimeout(async () => {
+        try {
+            const { data, error } = await supabase
+                .from("productos")
+                .select(`
+                    id,
+                    codigo_barras,
+                    nombre,
+                    impuesto,
+                    usa_impuesto,
+                    requiere_peso,
+                    unidad_compra
+                `)
+                .ilike("nombre", `%${termino}%`)
+                .limit(10);
 
-                console.error("Error al buscar productos:", error);
-                SetResultados([]);
+            if (cancelada || solicitud !== solicitudBusquedaRef.current) return;
 
-            } finally {
-                if (solicitud === solicitudBusquedaRef.current) {
-                    setBuscandoProductos(false);
-                }
+            if (error) throw error;
+
+            SetResultados(data || []);
+            setIndiceSeleccionado(0);
+
+        } catch (error) {
+            if (cancelada || solicitud !== solicitudBusquedaRef.current) return;
+
+            console.error("Error al buscar productos:", error);
+            SetResultados([]);
+
+        } finally {
+            if (!cancelada && solicitud === solicitudBusquedaRef.current) {
+                setBuscandoProductos(false);
             }
-        }, 150);
+        }
+    }, 150);
 
-        return () => {
-            clearTimeout(timeout);
-            solicitudBusquedaRef.current++;
-        };
+    return () => {
+        cancelada = true;
+        clearTimeout(timeout);
+    };
 
-    }, [busquedaProducto, modalBuscarOpen]);
+}, [busquedaProducto, modalBuscarOpen]);
 
     const registrarCompra = async () => {
         if (!proveedorId) {

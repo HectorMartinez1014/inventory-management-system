@@ -271,9 +271,12 @@ export default function Surtido() {
     };
 
     useEffect(() => {
+        const timersEsperaActual = timersEspera.current;
+        const timersSalidaActual = timersSalida.current;
+
         return () => {
-            timersEspera.current.forEach(clearTimeout);
-            timersSalida.current.forEach(clearTimeout);
+            timersEsperaActual.forEach(clearTimeout);
+            timersSalidaActual.forEach(clearTimeout);
         };
     }, []);
 
@@ -738,7 +741,7 @@ export default function Surtido() {
         
     return (
         <div className="min-h-screen bg-slate-50 px-3 py-3 sm:px-5 sm:py-5 lg:px-7">
-            <div className="mx-auto max-w-[1600px] space-y-4 sm:space-y-5">
+            <div className="mx-auto max-w-400 space-y-4 sm:space-y-5">
 
                 {/* ENCABEZADO */}
                 <header className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:rounded-3xl sm:p-5">
@@ -929,7 +932,6 @@ export default function Surtido() {
                     ))}
                 </div>
 
-                {/* PRODUCTOS */}
                 {loading ? (
                     <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500">
                         Cargando productos...
@@ -962,7 +964,7 @@ export default function Surtido() {
                                 className={`min-w-0 overflow-hidden transition-all duration-300 ease-in-out ${
                                     productosSaliendo.has(producto.id)
                                         ? "max-h-0 translate-y-2 scale-[0.98] opacity-0"
-                                        : "max-h-[1000px] translate-y-0 scale-100 opacity-100"
+                                        : "max-h-250 translate-y-0 scale-100 opacity-100"
                                 }`}
                             >
                                 <TarjetaProductoSurtido
@@ -994,7 +996,7 @@ export default function Surtido() {
                                         className={`min-w-0 overflow-hidden transition-all duration-300 ease-in-out ${
                                             productosSaliendo.has(producto.id)
                                                 ? "max-h-0 translate-y-2 scale-[0.98] opacity-0"
-                                                : "max-h-[1000px] translate-y-0 scale-100 opacity-100"
+                                                : "max-h-250 translate-y-0 scale-100 opacity-100"
                                         }`}
                                     >
                                         <TarjetaProductoSurtido

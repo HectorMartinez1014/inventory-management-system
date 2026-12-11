@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase"
 import ModalNuevoProducto from "../components/modalNuevoProducto";
 import { useNavigate } from "react-router-dom";
@@ -30,7 +30,7 @@ export default function Productos() {
         checkUser();
     }, [navigate])
 
-    const fetchProductos = async () => {
+    const fetchProductos = useCallback(async () => {
         const { data, error } = await supabase
             .from("tabla_productos")
             .select("*");
@@ -38,33 +38,34 @@ export default function Productos() {
         if (!error && data) {
             setProductos(data);
 
-            if (productoSeleccionado) {
+            setProductoSeleccionado(actual => {
+                if (!actual) return null;
+
                 const actualizado = data.find(
-                    (p) => p.id === productoSeleccionado.id
+                    p => p.id === actual.id
                 );
 
-                if (actualizado) {
-                    setProductoSeleccionado(actualizado);
-                }
-            }
+                return actualizado ?? actual;
+            });
         }
-    };
+    }, []);
 
-    const fetchProductosBase = async () => {
-        const { data, error} = await supabase
+    const fetchProductosBase = useCallback(async () => {
+        const { data, error } = await supabase
             .from("tabla_productos_base")
             .select("*")
             .order("nombre");
+
         if (!error && data) {
             setProductosBase(data);
         }
-    };
+    }, []);
 
 
     useEffect(() => {
         fetchProductos();
         fetchProductosBase();
-    }, []);
+    }, [fetchProductos, fetchProductosBase]);
 
     const productosFiltrados = productos.filter((p) => 
         p.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||

@@ -143,7 +143,7 @@ export default function Proveedores() {
                             e.target.value as "activos" | "inactivos" | "todos"
                         )
                     }
-                    className="rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-700 outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
+                    className="cursor-pointer rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-700 outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
                 >
                     <option value="activos">Activos</option>
                     <option value="inactivos">Inactivos</option>

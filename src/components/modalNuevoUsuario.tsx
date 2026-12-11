@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -126,26 +127,6 @@ export default function ModalNuevoUsuario({open, onClose, onUsuarioCreado}: Prop
         }
     };
 
-    const VerificarCorreo = async (correo: string) => {
-        if (!esCorreoValido(correo)) {
-            setEmailValido(false);
-            setErrorEmail("Correo no válido");
-            return;
-        }
-
-        const { data } = await supabase
-            .from("usuarios")
-            .select("id")
-            .eq("email", correo)
-            .maybeSingle();
-        if (data) {
-            setEmailValido(false);
-            setErrorEmail("Este correo ya está ocupado");
-        } else {
-            setEmailValido(true);
-            setErrorEmail("")
-        }
-    }
 
     const generarPassword = () => {
         const caracteres =
@@ -208,28 +189,64 @@ export default function ModalNuevoUsuario({open, onClose, onUsuarioCreado}: Prop
     }, [nombre])
 
     useEffect(() => {
+        let cancelada = false;
+
+        const verificarCorreo = async (correo: string) => {
+            if (!esCorreoValido(correo)) {
+                setEmailValido(false);
+                setErrorEmail("Correo no válido");
+                return;
+            }
+
+            try {
+                const { data, error } = await supabase
+                    .from("usuarios")
+                    .select("id")
+                    .eq("email", correo)
+                    .maybeSingle();
+
+                if (cancelada) return;
+
+                if (error) {
+                    setEmailValido(false);
+                    setErrorEmail("No se pudo verificar el correo");
+                    return;
+                }
+
+                if (data) {
+                    setEmailValido(false);
+                    setErrorEmail("Este correo ya está ocupado");
+                } else {
+                    setEmailValido(true);
+                    setErrorEmail("");
+                }
+            } catch (error) {
+                if (cancelada) return;
+
+                console.error("Error al verificar correo:", error);
+                setEmailValido(false);
+                setErrorEmail("No se pudo verificar el correo");
+            }
+        };
+
         if (!email) {
             setErrorEmail("");
             setEmailValido(false);
             return;
         }
-        const timer = setTimeout(() => {
-            VerificarCorreo(email);
-        }, 500);
-        return () => clearTimeout(timer);
-    }, [email]);
 
-    useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
+        const timer = setTimeout(() => {
+            void verificarCorreo(email);
+        }, 500);
 
         return () => {
-            document.body.style.overflow = "";
+            cancelada = true;
+            clearTimeout(timer);
         };
-    }, [open]);
+    }, [email]);
+
+
+    useModalScroll(open);
 
     useModalEscape(open, close, loading)
 

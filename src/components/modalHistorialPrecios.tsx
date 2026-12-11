@@ -1,5 +1,7 @@
 import { CalendarDays, X } from "lucide-react";
 import type { PrecioProveedor } from "../types";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -9,16 +11,15 @@ type Props = {
 }
 
 export default function ModalHistorialPrecios({open, onClose, productoNombre, precios}:Props) {
+
+    useModalEscape(open, onClose);
+    useModalScroll(open);
+
     if (!open) return null;
 
     return(
         <div
             className="fixed inset-0 z-60 flex items-center justify-center bg-black/40 p-4"
-            onClick={(e) => {
-                if (e.target === e.currentTarget) {
-                    onClose();
-                }
-            }}
         >
             <div className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
                 <div className="flex items-start justify-between border-b border-gray-100 p-5">

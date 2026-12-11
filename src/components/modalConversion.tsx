@@ -1,4 +1,5 @@
 import { AlertTriangle, X } from "lucide-react";
+import { useModalEscape } from "../hooks/useModalEscape";
 
 type Props = {
     open: boolean;
@@ -31,6 +32,8 @@ export default function ModalConversion({
     onConfirm,
     cargando = false,
 }: Props) {
+    useModalEscape(open, onClose, cargando);
+
     if (!open) return null;
 
     const factor = Number(factorInput);
@@ -114,14 +117,6 @@ export default function ModalConversion({
     return (
         <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-            onClick={(e) => {
-                if (
-                    e.target === e.currentTarget &&
-                    !cargando
-                ) {
-                    onClose();
-                }
-            }}
         >
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
 

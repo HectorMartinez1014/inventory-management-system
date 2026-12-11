@@ -4,6 +4,8 @@ import toast from "react-hot-toast"
 import { supabase } from "../lib/supabase"
 import type { PedidoBodega } from "../types";
 import ModalEditarPedidoBodega from "./modalEditarPedidoBodega";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -265,11 +267,7 @@ export default function ModalDetallePedidoBodega ({open, pedidoId, onClose, onUp
             );
 
             if (error) {
-                /*
-                * El RPC nos está avisando que falta stock.
-                * No mostramos el error genérico.
-                * Abrimos nuestra advertencia.
-                */
+
                 if (
                     error.message.startsWith(
                         "STOCK_INSUFICIENTE:"
@@ -371,6 +369,33 @@ export default function ModalDetallePedidoBodega ({open, pedidoId, onClose, onUp
             setProcesando(false);
         }
     }
+    const cerrarModalActivo = () => {
+        // Primero: advertencia de stock
+        if (advertenciaStock) {
+            setAdvertenciaStock(null);
+            return;
+        }
+
+        // Segundo: confirmación de cancelación
+        if (confirmandoCancelacion) {
+            setConfirmandoCancelacion(false);
+            return;
+        }
+
+        // Si está abierto el editor, el hijo se encarga de Escape
+        if (editarPedido) {
+            return;
+        }
+
+        // Finalmente: cerrar el detalle del pedido
+        cerralModal();
+    };
+    useModalEscape(
+        open && pedidoId !== null,
+        cerrarModalActivo,
+        procesando || editarPedido
+    );
+    useModalScroll(open && pedidoId !== null);
 
     if (!open || pedidoId === null) {
         return null;
@@ -435,21 +460,34 @@ export default function ModalDetallePedidoBodega ({open, pedidoId, onClose, onUp
                         </div>
                     ) : (
                         <>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="rounded-2xl bg-slate-50 p-3">
-                                    <p className="text-xs text-slate-500">
-                                        Productos
-                                    </p>
-                                    <p className="mt-1 font-semibold text-slate-800">
+                            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                                    <div className="flex items-center gap-1.5 text-slate-500">
+                                        <Package size={15}/>
+                                        <p className="text-xs font-medium">Productos</p>
+                                    </div>
+                                    <p className="mt-2 text-xl font-bold text-slate-900">
                                         {pedido.detalle_pedido_bodega.length}
                                     </p>
                                 </div>
-                                <div className="rounded-2xl bg-slate-50 p-3">
-                                    <p className="text-xs text-slate-500">
-                                        Solicitado
-                                    </p>
-                                    <p className="mt-1 font-semibold text-slate-800">
+
+                                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                                    <div className="flex items-center gap-1.5 text-slate-500">
+                                        <ClipboardList size={15}/>
+                                        <p className="text-xs font-medium">Solicitado</p>
+                                    </div>
+                                    <p className="mt-2 text-xl font-bold text-slate-900">
                                         {totalSolicitado}
+                                    </p>
+                                </div>
+
+                                <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-3">
+                                    <div className="flex items-center gap-1.5 text-blue-600">
+                                        <CheckCircle2 size={15}/>
+                                        <p className="text-xs font-medium">Surtido</p>
+                                    </div>
+                                    <p className="mt-2 text-xl font-bold text-blue-700">
+                                        {totalSurtido}
                                     </p>
                                 </div>
                             </div>
@@ -484,37 +522,57 @@ export default function ModalDetallePedidoBodega ({open, pedidoId, onClose, onUp
                                             return (
                                                 <div
                                                     key={detalle.id}
-                                                    className="rounded-2xl border border-slate-200 p-3"
+                                                    className="rounded-2xl border border-slate-200 bg-white p-3 transition-colors hover:border-slate-300"
                                                 >
                                                     <div className="flex items-center gap-3">
                                                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
                                                             <Package size={18}/>
                                                         </div>
+
                                                         <div className="min-w-0 flex-1">
-                                                            <p className="truncate text-sm font-medium text-slate-800">
+                                                            <p className="text-sm font-semibold text-slate-800">
                                                                 {detalle.producto?.nombre ?? "Producto desconocido"}
                                                             </p>
-                                                            <p className="text-xs text-slate-500">
+
+                                                            <p className="mt-1 text-xs text-slate-500">
                                                                 Solicitado:{" "}
-                                                                {detalle.cantidad_solicitada}
+                                                                <span className="font-semibold text-slate-700">
+                                                                    {detalle.cantidad_solicitada}
+                                                                </span>
                                                                 {" "}·{" "}
-                                                                {detalle.producto?.unidad_stock ?? ""}{(detalle.cantidad_solicitada  !== 1 && detalle.producto?.unidad_stock !== " kg") ? "s" : ""}
+                                                                {detalle.producto?.unidad_stock ?? ""}
+                                                                {(detalle.cantidad_solicitada !== 1 && detalle.producto?.unidad_stock !== "kg")
+                                                                    ? "s"
+                                                                    : ""}
                                                             </p>
                                                         </div>
+
                                                         {puedeEditar ? (
-                                                            <input 
-                                                                type="number"
-                                                                min="0"
-                                                                onFocus={(e) => e.target.select()}
-                                                                max={detalle.cantidad_solicitada}
-                                                                step="any"
-                                                                value={cantidad}
-                                                                onChange={(e) => cambiarCantidad(detalle.id, Number(e.target.value), Number(detalle.cantidad_solicitada))} 
-                                                                className="w-24 rounded-xl border border-slate-200 px-3 py-2 text-center text-sm font-semibold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                                                            />
+                                                            <div className="shrink-0">
+                                                                <label className="mb-1 block text-right text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                                                                    Surtir
+                                                                </label>
+
+                                                                <input
+                                                                    type="number"
+                                                                    min="0"
+                                                                    max={detalle.cantidad_solicitada}
+                                                                    step="any"
+                                                                    value={cantidad}
+                                                                    onFocus={(e) => e.target.select()}
+                                                                    onChange={(e) =>
+                                                                        cambiarCantidad(
+                                                                            detalle.id,
+                                                                            Number(e.target.value),
+                                                                            Number(detalle.cantidad_solicitada)
+                                                                        )
+                                                                    }
+                                                                    className="w-24 rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-sm font-bold text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                                                />
+                                                            </div>
                                                         ) : (
-                                                            <div className="text-right">
-                                                                <p className="text-sm font-bold text-slate-800">
+                                                            <div className="shrink-0 text-right">
+                                                                <p className="text-lg font-bold text-slate-800">
                                                                     {detalle.cantidad_surtida}
                                                                 </p>
                                                                 <p className="text-xs text-slate-500">
@@ -523,18 +581,16 @@ export default function ModalDetallePedidoBodega ({open, pedidoId, onClose, onUp
                                                             </div>
                                                         )}
                                                     </div>
-                                                    {puedeEditar &&
-                                                        cantidad <
-                                                            Number(detalle.cantidad_solicitada   
-                                                            ) && (
-                                                                <div className="mt-2 flex items-center gap-1.5 rounded-xl bg-orange-50 px-3 py-2 text-xs text-orange-700">
-                                                                    <AlertCircle size={14}/>
-                                                                    Se surtirán{" "}
-                                                                    {cantidad}{" "}
-                                                                    de{" "}
-                                                                    {detalle.cantidad_solicitada}
-                                                                </div>
-                                                            )}
+
+                                                    {puedeEditar && cantidad < Number(detalle.cantidad_solicitada) && (
+                                                        <div className="mt-3 flex items-center gap-2 rounded-xl bg-orange-50 px-3 py-2 text-xs text-orange-700">
+                                                            <AlertCircle size={14} className="shrink-0"/>
+                                                            <span>
+                                                                Se surtirán <strong>{cantidad}</strong> de{" "}
+                                                                <strong>{detalle.cantidad_solicitada}</strong> unidades
+                                                            </span>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             )
                                         }
@@ -562,16 +618,17 @@ export default function ModalDetallePedidoBodega ({open, pedidoId, onClose, onUp
                                     type="button"
                                     onClick={() => setEditarPedido(true)}
                                     disabled={procesando}
-                                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                                 >
                                     <ClipboardList size={18}/>
                                     Editar pedido
                                 </button>
+
                                 <button
                                     type="button"
                                     onClick={iniciarSurtido}
                                     disabled={procesando}
-                                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                                 >
                                     {procesando ? (
                                         <>
@@ -585,18 +642,15 @@ export default function ModalDetallePedidoBodega ({open, pedidoId, onClose, onUp
                                         </>
                                     )}
                                 </button>
-                                                                
                             </div>
                         )}
+
                         {pedido.estado === "surtiendo" && (
                             <button
                                 type="button"
                                 onClick={() => confirmarSurtido()}
-                                disabled={
-                                    procesando ||
-                                    totalSurtido <= 0
-                                }
-                                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                                disabled={procesando || totalSurtido <= 0}
+                                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                             >
                                 {procesando ? (
                                     <>
@@ -611,31 +665,31 @@ export default function ModalDetallePedidoBodega ({open, pedidoId, onClose, onUp
                                 )}
                             </button>
                         )}
+
                         {(pedido.estado === "parcial" ||
                             pedido.estado === "surtido" ||
                             pedido.estado === "cancelado") && (
-                                <button
-                                    type="button"
-                                    onClick={cerralModal}
-                                    className="w-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
-                                >
-                                    Cerrar
-                                </button>
-                            )}
-                        {pedido &&
-                        (pedido.estado === "pendiente" || 
+                            <button
+                                type="button"
+                                onClick={cerralModal}
+                                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+                            >
+                                Cerrar
+                            </button>
+                        )}
+
+                        {(pedido.estado === "pendiente" ||
                             pedido.estado === "surtiendo") && (
-                                <div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setConfirmandoCancelacion(true)}
-                                        disabled={procesando}
-                                        className="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                                    >
-                                        Cancelar pedido
-                                    </button>
-                                </div>
-                            )}
+                            <button
+                                type="button"
+                                onClick={() => setConfirmandoCancelacion(true)}
+                                disabled={procesando}
+                                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                            >
+                                <X size={17}/>
+                                Cancelar pedido
+                            </button>
+                        )}
                     </div>
                 )}
             </div>

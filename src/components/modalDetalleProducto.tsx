@@ -7,6 +7,8 @@ import Autocomplete from "./AutoComplete";
 import ModalNuevoProductoBase from "./modalNuevoProductoBase";
 import ModalConversion from "./modalConversion";
 import ModalDecisionConversion from "./modalDecisionConversion";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     producto: Producto;
@@ -36,6 +38,8 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
     const [preparandoConversion, setPreparandoConversion] = useState(false);
     const [modalDecisionConversion, setModalDecisionConversion] = useState(false);
 
+    useModalScroll(true);
+
 
     const mapProductoToForm = (producto: Producto) => ({
         nombre: producto.nombre,
@@ -59,6 +63,21 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
     const unidadCompraRequierePeso = form.unidad_compra === "kg" || form.unidad_compra === "bulto";
 
     const necesitaFactorCompra = form.unidad_compra !== form.unidad_stock;
+
+    const cerrarModal = () => {
+        if (
+            loading ||
+            convirtiendo ||
+            preparandoConversion ||
+            modalProductoBase ||
+            modalDecisionConversion ||
+            modalConversion
+        ) {
+            return;
+        }
+
+        onClose();
+    };
 
     const obtenerUnidadesStockPermitidas = (
         unidadCompra: Producto["unidad_compra"]
@@ -328,13 +347,6 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
     }, [codigoDebounce, producto.id]);
 
     useEffect(() => {
-        document.body.style.overflow = "hidden";
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, []);
-
-    useEffect(() => {
         const cargarProductoBase = async () => {
             const { data, error } = await supabase
                 .from("productos_base")
@@ -365,13 +377,14 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
         }
     }, [unidadCompraRequierePeso, form.requiere_peso]);
 
+    useModalEscape(true, cerrarModal);
 
     if (!producto) return null;
 
     return (
         <>
-            <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-3 sm:p-4 z-50" onClick={() => { if (!modalProductoBase) { onClose(); } }}>
-                <div className="bg-white overflow-hidden rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] sm:max-h-[94vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-3 sm:p-4 z-50">
+                <div className="bg-white overflow-hidden rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] sm:max-h-[94vh] flex flex-col">
                     {editando && (
                         <div className="bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800 flex items-center gap-2">
                             <Settings2 size={16} />
@@ -394,11 +407,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                         </div>
                         <button
                             type="button"
-                            className="text-white/90 hover:text-white hover:bg-white/10 p-2 rounded-lg transition cursor-pointer shrink-0" onClick={() => {
-                                if (!modalProductoBase) {
-                                    onClose();
-                                }
-                            }}><X size={21} />
+                            className="text-white/90 hover:text-white hover:bg-white/10 p-2 rounded-lg transition cursor-pointer shrink-0" onClick={cerrarModal}><X size={21} />
                         </button>
                     </div>
                     {errorMsg && (
@@ -461,7 +470,7 @@ export default function ModalDetalleProducto({ producto, onClose, onUpdated }: P
                                             </div>
                                             <button
                                                 type="button"
-                                                onClick={() => setModalProductoBase(true)}
+                                                onClick={cerrarModal}
                                                 className="h-11 w-11 shrink-0 rounded-xl bg-blue-600 text-white hover:bg-blue-700 flex items-center justify-center cursor-pointer transition"
                                             >
                                                 <Plus size={20} />

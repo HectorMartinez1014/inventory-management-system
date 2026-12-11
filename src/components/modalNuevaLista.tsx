@@ -3,6 +3,8 @@ import type { Sucursal } from "../types";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { ClipboardPlus, X } from "lucide-react";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     abierto: boolean;
@@ -10,12 +12,17 @@ type Props = {
     onCreada: () => void;
 };
 
-export default function ModalNuevaLista({abierto, onClose, onCreada} : Props) {
+export default function ModalNuevaLista({ abierto, onClose, onCreada }: Props) {
     const [sucursales, setSucursales] = useState<Sucursal[]>([]);
     const [sucursalSeleccionada, setSucursalSeleccionada] = useState<number>();
-    
+    const [creando, setCreando] = useState(false);
+    const cerrarSiEsPosible = () => {
+        if (!creando) {
+            onClose();
+        }
+    };
     useEffect(() => {
-        if(!abierto) return;
+        if (!abierto) return;
         const cargarSucursales = async () => {
             const { data } = await supabase
                 .from("sucursales")
@@ -29,59 +36,67 @@ export default function ModalNuevaLista({abierto, onClose, onCreada} : Props) {
     }, [abierto]);
 
     const crearLista = async () => {
-        if (!sucursalSeleccionada) {
-            toast.error("Selecciona una sucusrsal");
-            return;
-        }
-    
+        if (creando) return;
 
-        const { data, error } = await supabase.rpc(
-            "procesar_lista_dia",
-            {
-                p_sucursal_id: sucursalSeleccionada,
-                p_creada_automaticamente: false,
-            } 
-        );
-        if (error) {
+        if (!sucursalSeleccionada) {
+            toast.error("Selecciona una sucursal");
+            return;
+        }
+        setCreando(true);
+        try {
+            // Aquí conserva tu llamada RPC y las validaciones actuales.
+            const { data, error } = await supabase.rpc(
+                "procesar_lista_dia",
+                {
+                    p_sucursal_id: sucursalSeleccionada,
+                    p_creada_automaticamente: false,
+                }
+            );
+            if (error) {
+                console.error(error);
+                toast.error("No fue posible crear la lista");
+                return;
+            }
+            if (!data?.[0]?.creada) {
+                toast.error("Ya existe una lista creada para esa sucursal");
+                return;
+            }
+            toast.success("Lista creada");
+            onCreada();
+            onClose();
+        } catch (error) {
             console.error(error);
-            toast.error("No fue posible crear la lista");
-            return;
+            toast.error("Ocurrió un error inesperado al crear la lista");
+        } finally {
+            setCreando(false);
         }
-        if (!data?.[0]?.creada) {
-            toast.error("Ya existe una lista creada para esa sucursal");
-            return;
-        }
-        toast.success("Lista creada");
-        onCreada();
-        onClose();
     };
+
+    useModalEscape(abierto, cerrarSiEsPosible, creando)
+    useModalScroll(abierto);
 
     if (!abierto) return null;
 
     return (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center"
-            onClick={(e) => {
-                if (e.target === e.currentTarget) {
-                    onClose();
-                }
-            }}
         >
             <div className="bg-white rounded-3xl p-6 w-full max-w-md">
                 <div className="flex justify-between pb-5">
                     <div className="flex items-center gap-4">
                         <div className="bg-blue-800 text-white p-2 rounded-xl flex items-center justify-center">
-                            <ClipboardPlus size={30}/>
+                            <ClipboardPlus size={30} />
                         </div>
                         <h2 className="text-xl font-bold">
                             Nueva Lista
                         </h2>
                     </div>
-                    <button 
-                        onClick={onClose}
+                    <button
+                        onClick={cerrarSiEsPosible}
+                        disabled={creando}
                         className="hover:bg-gray-200 hover:text-gray-800 cursor-pointer rounded-xl p-2 flex items-center justify-center"
                     >
                         <X
-                        size={30}/>
+                            size={30} />
                     </button>
                 </div>
                 <p className="text-sm text-gray-500 mb-5">
@@ -89,7 +104,7 @@ export default function ModalNuevaLista({abierto, onClose, onCreada} : Props) {
                 </p>
                 <select
                     value={sucursalSeleccionada}
-                    onChange={(e) => 
+                    onChange={(e) =>
                         setSucursalSeleccionada(Number(e.target.value))
                     }
                     className="cursor-pointer w-full border border-gray-300 bg-gray-50 rounded-2xl px-4 py-3 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
@@ -104,13 +119,14 @@ export default function ModalNuevaLista({abierto, onClose, onCreada} : Props) {
                     ))}
                 </select>
                 <div className="flex justify-end gap-3 mt-6">
-                    <button 
-                        onClick={onClose}
+                    <button
+                        onClick={cerrarSiEsPosible}
+                        disabled={creando}
                         className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 transition font-medium cursor-pointer"
                     >
                         Cancelar
                     </button>
-                    <button 
+                    <button
                         onClick={crearLista}
                         className="px-5 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-95 transition font-semibold shadow-md cursor-pointer"
                     >

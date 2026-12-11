@@ -5,7 +5,8 @@ import {
     LoaderCircle,
     X,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -29,20 +30,6 @@ export default function ModalConfirmar({
     onConfirm,
 }: Props) {
 
-    useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
-
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [open]);
-
-    if (!open) return null;
-
     const esPeligro = tipo === "peligro";
 
     const estilos = esPeligro
@@ -61,19 +48,14 @@ export default function ModalConfirmar({
         if (!cargando) onClose();
     };
 
+    useModalEscape(open, cerrarSiEsPosible);
+    useModalScroll(open)
+
+    if (!open) return null;
+
     return (
         <div
             className="fixed inset-0 z-90 flex items-center justify-center bg-gray-950/50 p-4"
-            onMouseDown={(e) => {
-                if (e.target === e.currentTarget) {
-                    cerrarSiEsPosible();
-                }
-            }}
-            onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                    cerrarSiEsPosible();
-                }
-            }}
         >
             <div
                 role="alertdialog"

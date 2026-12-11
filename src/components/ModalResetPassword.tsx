@@ -1,8 +1,10 @@
 import { X, KeyRound, Eye, EyeOff, Dices } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 import type { Usuario } from "../types";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -17,47 +19,49 @@ export default function ModalResetPassword({ open, onClose, usuario }: Props) {
     const [mostrarPassword, setMostrarPassword] = useState(false);
 
     const cerrarModal = () => {
+        if (loading) return;
+
         setPassword("");
         setConfirmarPassword("");
         onClose();
     };
 
-    const resetearPassword = async () => {
-        if (!usuario) {
-            toast.error("Usuario inválido");
-            return;
-        }
-        if (!password.trim()) {
-            toast.error("Ingresa contraseña");
-            return;
-        }
-        if (password.length < 6) {
-            toast.error("La contraseña debe tener almenos 6 carácteres");
-            return;
-        }
-
-        if (password !== confirmarPassword) {
-            toast.error("Las contraseñas no coinciden");
-            return;
-        }
-
-        try {
-            setLoading(true);
-            const { data, error } = await supabase.functions.invoke("resetear-password-usuario", { body: { userId: usuario.id, password } });
-            if (error) {
-                toast.error(data?.error || "Error al resetear contraseña");
-                console.error(error);
+        const resetearPassword = async () => {
+            if (!usuario) {
+                toast.error("Usuario inválido");
                 return;
             }
-            toast.success("Contraseña actualizada");
-            cerrarModal();
-        } catch (error) {
-            console.error(error);
-            toast.error("Ocurrió un error inesperado");
-        } finally {
-            setLoading(false)
-        }
-    };
+            if (!password.trim()) {
+                toast.error("Ingresa contraseña");
+                return;
+            }
+            if (password.length < 8 || password.length > 72) {
+                toast.error("La contraseña debe tener entre 8 y 72 caracteres");
+                return;
+            }
+
+            if (password !== confirmarPassword) {
+                toast.error("Las contraseñas no coinciden");
+                return;
+            }
+
+            try {
+                setLoading(true);
+                const { data, error } = await supabase.functions.invoke("resetear-password-usuario", { body: { userId: usuario.id, password } });
+                if (error) {
+                    toast.error(data?.error || "Error al resetear contraseña");
+                    console.error(error);
+                    return;
+                }
+                toast.success("Contraseña actualizada");
+                cerrarModal();
+            } catch (error) {
+                console.error(error);
+                toast.error("Ocurrió un error inesperado");
+            } finally {
+                setLoading(false)
+            }
+        };
 
     const generarPassword = () => {
         const caracteres =
@@ -72,23 +76,15 @@ export default function ModalResetPassword({ open, onClose, usuario }: Props) {
         setPassword(password);
     }
 
-    useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
-    
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [open]);
+    useModalScroll(open);
+
+    useModalEscape(open, cerrarModal, loading)
 
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
-            <div className="bg-white w-full max-w-lg rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+            <div className="bg-white w-full max-w-lg rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
                 <div className="flex items-center justify-between p-6 border-b border-gray-100">
                     <div className="flex items-center gap-4">
                         <div className="shrink-0 w-14 h-14 rounded-2xl bg-yellow-100 text-yellow-700 flex items-center justify-center">
@@ -104,6 +100,7 @@ export default function ModalResetPassword({ open, onClose, usuario }: Props) {
                         </div>
                     </div>
                     <button 
+                        disabled={loading}
                         onClick={cerrarModal}
                         className="w-11 h-11 rounded-2xl hover:bg-gray-100 flex items-center justify-center transition cursor-pointer"
                     >
@@ -181,9 +178,7 @@ export default function ModalResetPassword({ open, onClose, usuario }: Props) {
                 </div>
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-4">
                     <button 
-                        onClick={() => {
-                            if (!loading) cerrarModal();
-                        }}
+                        onClick={cerrarModal}
                         className="px-5 py-3 rounded-2xl border border-gray-300 hover:bg-gray-100 font-medium transition cursor-pointer"
                     >
                         Cancelar

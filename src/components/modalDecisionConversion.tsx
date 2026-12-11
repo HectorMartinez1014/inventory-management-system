@@ -1,6 +1,7 @@
 
 import { AlertTriangle, ArrowRightLeft, X } from "lucide-react";
 import type { Producto } from "../types";
+import { useModalEscape } from "../hooks/useModalEscape";
 
 type Props = {
     open: boolean;
@@ -21,19 +22,19 @@ const nombresUnidad: Record<Producto["unidad_stock"], string> = {
 };
 
 export default function ModalDecisionConversion({ open, unidadAnterior, unidadNueva, stockActual, onConvertir, onCambiarSinConvertir, onClose, }: Props) {
+    useModalEscape(open, onClose)
+
     if (!open) return null;
 
     return (
         <div
             className="fixed inset-0 z-70 flex items-center justify-center bg-black/60 p-4"
-            onClick={onClose}
         >
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="titulo-decision-conversion"
                 className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
-                onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                     <div className="flex items-center gap-3">

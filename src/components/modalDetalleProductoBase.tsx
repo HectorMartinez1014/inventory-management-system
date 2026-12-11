@@ -5,6 +5,8 @@ import { supabase } from "../lib/supabase";
 import { Plus, X } from "lucide-react";
 import ModalDetalleProducto from "./modalDetalleProducto";
 import ModalAgregarProductoBase from "./modalAgregarProductoBase";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     producto: ProductoBase;
@@ -63,26 +65,47 @@ export default function ModalDetalleProductoBase({ producto, onClose, onUpdated 
     }, [producto])
 
     useEffect(() => {
+        const cargarProductos = async () => {
+            const { data } = await supabase
+                .from("productos")
+                .select("*")
+                .eq("producto_base_id", producto.id)
+                .order("nombre");
+
+            if (data) {
+                setProductoRelacionados(data);
+            }
+        };
+
         cargarProductos();
-    }, [producto])
+    }, [producto.id]);
 
-    useEffect(() => {
-      document.body.style.overflow = "hidden";
+    useModalScroll(true);
 
-      return () => {
-        document.body.style.overflow = "auto";
-      };
-    }, []);
+    const hayModalSecundarioAbierto =
+    productoSeleccionado !== null || mostrarModalAgregarProducto;
+
+    const cerrarSiEsPosible = () => {
+        if (!guardando && !hayModalSecundarioAbierto) {
+            onClose();
+        }
+    };
+
+    useModalEscape(
+        true,
+        cerrarSiEsPosible,
+        guardando || hayModalSecundarioAbierto
+    );
 
     return (
         <>
-            <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50 p-4" onClick={onClose}>
-                <div className="bg-white rounded-3xl p-6 w-full max-w-2xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50 p-4">
+                <div className="bg-white rounded-3xl p-6 w-full max-w-2xl max-h-[90vh] flex flex-col">
                     <div className="flex justify-between p-0">
                         <h2 className="text-2xl font-bold mb-5">
                             Editar producto base
                         </h2>
-                        <div className="text-gray-600 hover:text-gray-800 cursor-pointer" onClick={onClose}>
+                        <div className="text-gray-600 hover:text-gray-800 cursor-pointer" onClick={cerrarSiEsPosible}>
                             <X size={28} />
                         </div>
 
@@ -152,7 +175,7 @@ export default function ModalDetalleProductoBase({ producto, onClose, onUpdated 
                     </div>
                     <div className="flex justify-end gap-3 mt-6">
                         <button
-                            onClick={onClose}
+                            onClick={cerrarSiEsPosible}
                             className="px-5 py-2 rounded-xl border cursor-pointer"
                         >
                             Cancelar

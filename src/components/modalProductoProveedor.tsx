@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Search, Package, DollarSign, X, Loader2, Plus, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { supabase } from "../lib/supabase";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Producto = {
     id: number;
@@ -78,32 +80,6 @@ export default function ModalProductoProveedor({ open, proveedorId, proveedorNom
         setPrecio("");
         cargarDatos();
     }, [open, proveedorId]);
-
-    useEffect(() => {
-        if (!open) return;
-
-        const manejarEscape = (event: KeyboardEvent) => {
-            if (event.key === "Escape" && !guardando) {
-                onClose();
-            }
-        };
-
-        window.addEventListener("keydown", manejarEscape);
-        return () => {
-            window.removeEventListener("keydown", manejarEscape);
-        };
-    }, [open, guardando, onClose]);
-
-    useEffect(() => {
-        if (!open) return;
-
-        const overflowAnterior = document.body.style.overflow;
-        document.body.style.overflow = "hidden"
-
-        return () => {
-            document.body.style.overflow = overflowAnterior;
-        };
-    }, [open]);
 
     const productosFiltrados = useMemo(() => {
         const termino = busqueda.trim().toLowerCase();
@@ -189,15 +165,19 @@ export default function ModalProductoProveedor({ open, proveedorId, proveedorNom
         }
     };
 
+    const cerrarSiEsPosible = () => {
+        if (!guardando) {
+            onClose();
+        }
+    };
+
+    useModalEscape(open, cerrarSiEsPosible, guardando);
+    useModalScroll(open);
+
     if (!open) return null;
 
     return (
         <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/30 p-3 sm:p-5"
-            onMouseDown={(event) => {
-                if (event.target === event.currentTarget && !guardando) {
-                    onClose();
-                }
-            }}
         >
             <div className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                 <div className="flex items-start justify-between border-b border-gray-100 px-5 py-4 sm:px-6">

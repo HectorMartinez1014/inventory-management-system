@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, Loader2, Package, Plus, Search, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { supabase } from "../lib/supabase";
+import { useModalScroll } from "../hooks/useModalScroll";
+import { useModalEscape } from "../hooks/useModalEscape";
 
 type Producto = {
     id: number;
@@ -213,17 +215,13 @@ export default function ModalEditarPedidoBodega({ open, pedido, onClose, onUpdat
         }
     };
 
-    useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
+    const cerrarSiEsPosible = () => {
+        cerrarModal();
+    };
 
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [open]);
+    useModalEscape(open && pedido !== null, cerrarSiEsPosible, guardando);
+
+    useModalScroll(open);
 
     if (!open || !pedido) {
         return null;
@@ -250,7 +248,7 @@ export default function ModalEditarPedidoBodega({ open, pedido, onClose, onUpdat
                             <ClipboardList size={20}/>
                         </div>
                         <div>
-                            <h2 className="font-bold text-slate-90">
+                            <h2 className="font-bold text-slate-900">
                                 Editar pedido {pedido.id}
                             </h2>
                             <p className="text-xs text-slate-500">
@@ -279,7 +277,7 @@ export default function ModalEditarPedidoBodega({ open, pedido, onClose, onUpdat
                                     setBusqueda(e.target.value)
                                 }
                                 placeholder="Buscar por nombre o código..."
-                                className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                             />
                         </div>
                         {busqueda.trim() && (
@@ -306,10 +304,9 @@ export default function ModalEditarPedidoBodega({ open, pedido, onClose, onUpdat
                                                         {producto.nombre}
                                                     </p>
                                                     <p className="text-xs text-slate-500">
-                                                        {producto.codigo_barras
-                                                            ? producto.codigo_barras
-                                                            : "Sin código"}{" "}
-                                                            .{" "}{producto.unidad_stock}
+                                                        {producto.codigo_barras ?? "Sin código"}
+                                                        {" · "}
+                                                        {producto.unidad_stock}
                                                     </p>
                                                 </div>
                                                 <Plus size={18} className="shrink-0 text-blue-600"/>
@@ -351,33 +348,49 @@ export default function ModalEditarPedidoBodega({ open, pedido, onClose, onUpdat
                                 {detalles.map((detalle) => (
                                     <div
                                         key={detalle.producto.id}
-                                        className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3"
+                                        className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 transition-colors hover:border-slate-300 sm:gap-3"
                                     >
                                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
                                             <Package size={18}/>
                                         </div>
+
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-sm font-medium text-slate-800">
+                                            <p className="text-sm font-semibold text-slate-800">
                                                 {detalle.producto.nombre}
                                             </p>
-                                            <p className="text-xs text-slate-500">
+                                            <p className="mt-1 text-xs text-slate-500">
                                                 {detalle.producto.unidad_stock}
                                             </p>
                                         </div>
-                                        <input 
-                                            type="number" 
-                                            min="0.01"
-                                            step="any"
-                                            onFocus={(e) => e.target.select()}
-                                            value={detalle.cantidad}
-                                            onChange={(e) => cambiarCantidad(detalle.producto.id, Number(e.target.value))}
-                                            className="w-24 rounded-xl border border-slate-200 px-3 py-2 text-center text-sm font-semibold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                                        />
+
+                                        <div className="shrink-0">
+                                            <label className="mb-1 block text-right text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                                                Cantidad
+                                            </label>
+                                            <input
+                                                type="number"
+                                                min="0.01"
+                                                step="any"
+                                                onFocus={(e) => e.target.select()}
+                                                value={detalle.cantidad}
+                                                onChange={(e) =>
+                                                    cambiarCantidad(
+                                                        detalle.producto.id,
+                                                        Number(e.target.value)
+                                                    )
+                                                }
+                                                disabled={guardando}
+                                                className="w-20 rounded-xl border border-slate-200 bg-white px-2 py-2 text-center text-sm font-bold text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 sm:w-24"
+                                            />
+                                        </div>
+
                                         <button
                                             type="button"
                                             onClick={() => eliminarProducto(detalle.producto.id)}
                                             disabled={guardando}
-                                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-400 transition hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                                            title="Eliminar producto"
+                                            aria-label={`Eliminar ${detalle.producto.nombre}`}
+                                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             <Trash2 size={17}/>
                                         </button>
@@ -407,15 +420,16 @@ export default function ModalEditarPedidoBodega({ open, pedido, onClose, onUpdat
                         type="button"
                         onClick={cerrarModal}
                         disabled={guardando}
-                        className="cursor-pointer rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="cursor-pointer rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-32"
                     >
                         Cancelar
                     </button>
+
                     <button
                         type="button"
                         onClick={guardarCambios}
                         disabled={guardando || detalles.length === 0}
-                        className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-44"
                     >
                         {guardando ? (
                             <>

@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { KeyRound, LoaderCircle, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     abierto: boolean;
@@ -67,6 +69,9 @@ export default function ModalClaveSucursal({
             setLoading(false);
         }
     };
+
+    useModalEscape(abierto, onClose, loading);
+    useModalScroll(abierto);
 
     if (!abierto) return null;
 

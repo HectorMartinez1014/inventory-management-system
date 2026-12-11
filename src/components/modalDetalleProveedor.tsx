@@ -1,4 +1,4 @@
-import { X, Truck, Plus } from "lucide-react";
+import { X, Truck, HandCoins } from "lucide-react";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "../lib/supabase";
 import type { PrecioProveedor, Proveedor } from "../types";
@@ -6,6 +6,8 @@ import type { ProductoProveedor } from "../types/productoProveedor";
 import ModalHistorialPrecios from "./modalHistorialPrecios";
 import ModalProductoProveedor from "./modalProductoProveedor";
 import ModalNuevoProducto from "./modalNuevoProducto";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -21,6 +23,24 @@ export default function ModalDetalleProveedor({ open, onClose, proveedor }: Prop
     const [busquedaProducto, setBusquedaProducto] = useState(""); 
     const [modalProductoProveedor, setModalProductoProveedor] = useState(false);
     const [modalNuevoProducto, setModalNuevoProducto] = useState(false);
+    const cerrarModal = () => {
+        if (hayModalSecundarioAbierto || cargando) return;
+
+        onClose();
+    };
+
+    const hayModalSecundarioAbierto =
+        modalHistorial ||
+        modalProductoProveedor ||
+        modalNuevoProducto;
+
+    useModalEscape(
+        open && proveedor !== null,
+        cerrarModal,
+        hayModalSecundarioAbierto || cargando
+    );
+
+    useModalScroll(open && proveedor !== null);
 
     const cargarPrecios = useCallback(async () => {
         if (!proveedor) return;
@@ -106,11 +126,6 @@ export default function ModalDetalleProveedor({ open, onClose, proveedor }: Prop
         <div>
             <div
                 className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-                onClick={(e) => {
-                    if (e.target === e.currentTarget) {
-                        onClose();
-                    }
-                }}
             >
                 <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
                     <div className="flex items-start justify-between border-b border-gray-100 p-6">
@@ -137,7 +152,7 @@ export default function ModalDetalleProveedor({ open, onClose, proveedor }: Prop
                         </div>
                         <button
                             type="button"
-                            onClick={onClose}
+                            onClick={cerrarModal}
                             className="rounded-xl p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 cursor-pointer"
                         >
                             <X size={28} />
@@ -168,8 +183,8 @@ export default function ModalDetalleProveedor({ open, onClose, proveedor }: Prop
                                     onClick={() => setModalProductoProveedor(true)}
                                     className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800"
                                 >
-                                    <Plus size={17}/>
-                                    Agregar producto
+                                    <HandCoins size={17}/>
+                                    Administrar precios
                                 </button>
                             </div>
                         </div>

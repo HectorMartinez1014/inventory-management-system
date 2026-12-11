@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 import { X } from "lucide-react";
 import type { ProductoBase } from "../types";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 interface Props {
     onClose: () => void;
@@ -12,6 +14,13 @@ interface Props {
 export default function ModalNuevoProductoBase({ onClose, onCreated, }: Props) {
     const [nombre, setNombre] = useState("");
     const [guardando, setGuardando] = useState(false);
+    const cerrarSiEsPosible = () => {
+        if (!guardando) {
+            onClose();
+        }
+    };
+
+    useModalEscape(true, onClose, guardando);
 
     const guardar = async () => {
         if (!nombre.trim()) {
@@ -34,21 +43,16 @@ export default function ModalNuevoProductoBase({ onClose, onCreated, }: Props) {
         }
     };
 
-      useEffect(() => {
-          document.body.style.overflow = "hidden";
-    
-          return () => {
-            document.body.style.overflow = "auto";
-          };
-        }, []);
+    useModalScroll(true);
+
     return (
-        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50 p-4" onClick={onClose}>
-            <div className="bg-white rounded-3xl p-6 w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50 p-4">
+            <div className="bg-white rounded-3xl p-6 w-full max-w-md overflow-hidden">
                 <div className="flex justify-between p-0">
                     <h2 className="text-2xl font-bold mb-5">
                         Nuevo producto base
                     </h2>
-                    <div className="text-gray-600 hover:text-gray-800 cursor-pointer" onClick={onClose}>
+                    <div className="text-gray-600 hover:text-gray-800 cursor-pointer" onClick={cerrarSiEsPosible}>
                         <X size={28}/>
                     </div>
                                       
@@ -65,6 +69,7 @@ export default function ModalNuevoProductoBase({ onClose, onCreated, }: Props) {
                 <div className="flex justify-end gap-3 mt-6">
                     <button
                         onClick={onClose}
+                        disabled={guardando}
                         className="px-5 py-2 rounded-xl border cursor-pointer"
                     >
                         Cancelar

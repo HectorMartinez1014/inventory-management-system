@@ -3,6 +3,8 @@ import type { Sucursal, Usuario } from "../types";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -100,23 +102,15 @@ export default function ModalEditarUsuario({open, onClose, onUsuarioActualizado,
         void cargarSucursales();
     }, [open])
 
-    useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
+    useModalScroll(open);
 
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [open]);
+    useModalEscape(open, onClose, loading)
 
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
-            <div className="bg-white w-full max-w-2xl rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+            <div className="bg-white w-full max-w-2xl rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
                 <div className="flex items-center justify-between p-6 border-b border-gray-100">
                     <div className="flex items-center gap-4">
                         <div className="shrink-0  w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">
@@ -158,7 +152,7 @@ export default function ModalEditarUsuario({open, onClose, onUsuarioActualizado,
                             <select 
                                 value={rol}
                                 onChange={(e) => setRol(e.target.value)}
-                                className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
+                                className="cursor-pointer w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
                             >
                                 <option value="">
                                     Selecciona un Rol
@@ -179,7 +173,7 @@ export default function ModalEditarUsuario({open, onClose, onUsuarioActualizado,
                                 Sucursal
                             </label>
                             <select 
-                                className="w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
+                                className="cursor-pointer w-full rounded-2xl border border-gray-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition"
                                 value={sucursalId}
                                 onChange={(e) => setSucursalId(e.target.value === "" ? "" : Number(e.target.value))}
                                 disabled={loadingSucursales}    

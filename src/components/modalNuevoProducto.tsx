@@ -5,6 +5,8 @@ import toast from "react-hot-toast";
 import type { ProductoBase, Proveedor } from "../types";
 import Autocomplete from "./AutoComplete";
 import ModalNuevoProductoBase from "./modalNuevoProductoBase";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
   onClose: () => void;
@@ -50,20 +52,6 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
     codigoRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose]);
-
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, []);
 
   useEffect(() => {
     const cargarDatos = async () => {
@@ -115,10 +103,24 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
       nombreRef.current?.focus();
       return false;
     }
-    if (!precioVenta || Number(precioMayoreo) < 0) {
-      setErrorMsg("Debes ingresar un precio de mayoreo válido");
-      precioMayoreoRef.current?.focus();
-      return false;
+    if (
+        precioVenta.trim() === "" ||
+        !Number.isFinite(Number(precioVenta)) ||
+        Number(precioVenta) < 0
+    ) {
+        setErrorMsg("Debes ingresar un precio de venta válido");
+        precioVentaRef.current?.focus();
+        return false;
+    }
+
+    if (
+        precioMayoreo.trim() === "" ||
+        !Number.isFinite(Number(precioMayoreo)) ||
+        Number(precioMayoreo) < 0
+    ) {
+        setErrorMsg("Debes ingresar un precio de mayoreo válido");
+        precioMayoreoRef.current?.focus();
+        return false;
     }
     if (!stockMinimo || Number(stockMinimo) < 0) {
       setErrorMsg("Debes ingresar el stock mínimo");
@@ -293,6 +295,20 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
   const selectClass = "mt-1 h-11 w-full cursor-pointer rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
   const sectionTitleClass = "flex items-center gap-2 text-sm font-bold text-gray-800";
 
+  const cerrarModal = () => {
+    if (!guardando) {
+        onClose();
+    }
+  };
+
+  useModalEscape(
+      true,
+      cerrarModal,
+      guardando || modalProductoBase
+  );
+
+  useModalScroll(true);
+
   return (
     <>
       <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-3 sm:p-5 z-50">
@@ -313,8 +329,9 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
             </div>
             <button
               type="button"
-              onClick={onClose}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 cursor-pointer"
+              onClick={cerrarModal}
+              disabled={guardando || modalProductoBase}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             >
               <X size={20} />
             </button>
@@ -671,16 +688,16 @@ export default function ModalNuevoProducto({ onClose, onProductoCreado }: Props)
 
             <button
               type="button"
-              onClick={onClose}
-              disabled={guardando}
-              className="h-11 w-full rounded-xl border border-gray-200 bg-white px-5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
+              onClick={cerrarModal}
+              disabled={guardando || modalProductoBase}
+              className="disabled:cursor-not-allowed disabled:opacity-50 h-11 w-full rounded-xl border border-gray-200 bg-white px-5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 sm:w-auto cursor-pointer"
             >
               Cancelar
             </button>
 
             <button
               ref={guardarRef}
-              disabled={guardando}
+              disabled={guardando || modalProductoBase}
               onClick={crearProducto}
               className="h-11 w-full rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
             >

@@ -1,8 +1,10 @@
 import { X, Mail } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 import type { Usuario } from "../types";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -18,6 +20,7 @@ export default function ModalCambiarCorreo({ open, onClose, usuario, onActualiza
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     const cerrarModal = () => {
+        if (loading) return;
         setCorreo("");
         setConfirmarCorreo("");
         onClose();
@@ -65,23 +68,14 @@ export default function ModalCambiarCorreo({ open, onClose, usuario, onActualiza
         }
     };
 
-    useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
-    
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [open]);
+    useModalEscape(open, cerrarModal, loading);
+    useModalScroll(open)
 
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={cerrarModal}>
-            <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+            <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-4xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
                 <div className="flex items-center justify-between p-6 border-b border-gray-100">
                     <div className="flex items-center gap-4">
                         <div className="shrink-0  w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">

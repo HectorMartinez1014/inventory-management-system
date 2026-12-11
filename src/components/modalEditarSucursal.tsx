@@ -1,7 +1,9 @@
 
-import { type FormEvent, type Dispatch, type SetStateAction, useEffect } from "react";
+import { type FormEvent, type Dispatch, type SetStateAction } from "react";
 import { Building2, LoaderCircle, Pencil, X } from "lucide-react";
 import type { FormularioSucursal } from "../types";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -23,28 +25,15 @@ export default function ModalEditarSucursal({
     onSubmit,
 }: Props) {
 
-    useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
-    
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [open]);
+    useModalScroll(open);
+
+    useModalEscape(open, onClose, guardando);
 
     if (!open) return null;
 
     return (
         <div
             className="fixed inset-0 z-80 flex items-center justify-center bg-gray-950/50 p-4"
-            onMouseDown={(e) => {
-                if (e.target === e.currentTarget && !guardando) {
-                    onClose();
-                }
-            }}
         >
             <div
                 role="dialog"

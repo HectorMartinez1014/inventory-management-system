@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { supabase } from "../lib/supabase";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Producto = {
     id: number;
@@ -44,9 +46,7 @@ export default function ModalNuevoPedidoBodega({
     const [cargandoProductos, setCargandoProductos] = useState(false);
     const [guardando, setGuardando] = useState(false);
 
-    /*
-     * Controla la animación de entrada y salida.
-     */
+
     useEffect(() => {
         if (open) {
             setBusqueda("");
@@ -61,9 +61,6 @@ export default function ModalNuevoPedidoBodega({
         }
     }, [open]);
 
-    /*
-     * Carga los productos cuando se abre el modal.
-     */
     useEffect(() => {
         if (!open) {
             return;
@@ -248,17 +245,8 @@ export default function ModalNuevoPedidoBodega({
         }
     };
 
-    useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
-
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [open]);
+    useModalEscape(open, cerrarModal, guardando);
+    useModalScroll(open)
 
     if (!open) {
         return null;

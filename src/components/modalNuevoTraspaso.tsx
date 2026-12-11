@@ -3,6 +3,8 @@ import { ArrowLeftRight, Loader2, Package, Plus, Search, Trash2, X } from "lucid
 import toast from "react-hot-toast";
 import { supabase } from "../lib/supabase";
 import type { Sucursal } from "../types";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     open: boolean;
@@ -214,22 +216,13 @@ export default function ModalNuevoTraspaso({open, onClose, onCreate}: Props) {
         }
     };
 
-    useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
-
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [open]);
+    useModalEscape(open, cerrarModal, guardando);
+    useModalScroll(open);
 
     if (!open) return null;
 
     return (
-        <div className={`fixed inset-0 z-50 flex items-end justify-center p-0 transition-colors duration-300 sm:items-center sm:p-4 ${visible ? "bg-black/40" : "bg-black/0"}`} onMouseDown={(e) => {if (e.target === e.currentTarget) { cerrarModal();}}}>
+        <div className={`fixed inset-0 z-50 flex items-end justify-center p-0 transition-colors duration-300 sm:items-center sm:p-4 ${visible ? "bg-black/40" : "bg-black/0"}`}>
             <div className={`flex max-h-[95vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl transition-all duration-300 ease-out sm:rounded-3xl ${visible ? "translate-y-0 opacity-100 sm:scale-100" : "translate-y-full opacity-100 sm:translate-y-0 sm:scale-95 sm:opacity-0"}`}>
                 <div className="flex justify-center pt-3 sm:hidden">
                     <div className="h-1.5 w-12 rounded-full bg-slate-300"/>

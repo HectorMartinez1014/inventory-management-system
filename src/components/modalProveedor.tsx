@@ -3,6 +3,8 @@ import { X, Truck } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import type { Proveedor } from "../types";
 import { useState, useEffect } from "react";
+import { useModalEscape } from "../hooks/useModalEscape";
+import { useModalScroll } from "../hooks/useModalScroll";
 
 type Props = {
     abierto: boolean;
@@ -17,6 +19,11 @@ export default function ModalProveedor({abierto, onClose, onSave, proveedor}:Pro
     const [telefono, setTelefono] = useState("");
     const [email, setEmail] = useState("");
     const [guardando, setGuardando] = useState(false);
+    const cerrarSiEsPosible = () => {
+        if (!guardando) {
+            onClose();
+        }
+    };
 
     const editando = !!proveedor;
 
@@ -67,16 +74,14 @@ export default function ModalProveedor({abierto, onClose, onSave, proveedor}:Pro
         onClose();
     };
 
+    useModalEscape(abierto, onClose, guardando);
+    useModalScroll(abierto)
+
     if (!abierto) return null;
 
     return(
         <div 
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-            onClick={(e) => {
-                if (e.target === e.currentTarget) {
-                    onClose();
-                }
-            }}
         >
             <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
                 <div className="flex items-center justify-between">
@@ -101,7 +106,7 @@ export default function ModalProveedor({abierto, onClose, onSave, proveedor}:Pro
                     </div>
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={cerrarSiEsPosible}
                         className="rounded-xl p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 cursor-pointer"
                     >
                         <X size={20}/>

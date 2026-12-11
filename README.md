@@ -2,7 +2,7 @@
 
 A web-based inventory management system developed to manage products, stock levels, purchase requests, and inventory operations across multiple store branches.
 
-The application was designed to support the daily operations of a real company, plasticos sayula, centralizing inventory management and improving coordination between store branches and the warehouse.
+The application was designed to support the daily operations of a multi-branch retail business, centralizing inventory management and improving coordination between store branches and the warehouse.
 
 ## Features
 
@@ -26,6 +26,7 @@ The application was designed to support the daily operations of a real company, 
 - Supabase Auth
 - Supabase Realtime
 - Git & GitHub
+- Edge Functions
 
 ## Architecture Overview
 
@@ -46,13 +47,13 @@ The system organizes users according to their roles and branch assignments, allo
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/HectorMartinez1014/Sistema-inventario-PS.git
+   git clone https://github.com/HectorMartinez1014/inventory-management-system.git
    ```
 
 2. Navigate to the project directory:
 
    ```bash
-   cd Sistema-inventario-PS/inventario-bodega
+   cd inventory-management-system
    ```
 
 3. Install dependencies:
@@ -61,9 +62,11 @@ The system organizes users according to their roles and branch assignments, allo
    npm install
    ```
 
-4. Create a `.env` file in the project root and configure your Supabase credentials using `.env.example` as a reference.
+4. Create a `.env` file in the project root using `.env.example` as a reference.
 
-5. Start the development server:
+5. Add your Supabase project URL and anon key to the `.env` file.
+
+6. Start the development server:
 
    ```bash
    npm run dev

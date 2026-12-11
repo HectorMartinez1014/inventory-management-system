@@ -1,93 +1,146 @@
-import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers":
         "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-serve(async (req) => {
-    // Manejo de preflight CORS
+const responder = (body: object, status: number) => {
+    return new Response(JSON.stringify(body), {
+        status,
+        headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+        },
+    });
+};
+
+Deno.serve(async (req) => {
     if (req.method === "OPTIONS") {
-        return new Response("ok", {
-            headers: corsHeaders,
-        });
+        return new Response("ok", { headers: corsHeaders });
+    }
+
+    if (req.method !== "POST") {
+        return responder({ error: "Método no permitido" }, 405);
     }
 
     try {
-        const { userId, password } = await req.json();
+        // 1. Verificar que exista un token de sesión.
+        const authorization = req.headers.get("Authorization");
 
-        if (!userId || !password) {
-            return new Response(
-                JSON.stringify({
-                    error: "Faltan datos",
-                }),
-                {
-                    status: 400,
-                    headers: {
-                        ...corsHeaders,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
+        if (!authorization?.startsWith("Bearer ")) {
+            return responder({ error: "No autorizado" }, 401);
         }
 
+        const token = authorization.substring(7);
+
+        // 2. Verificar la identidad del usuario.
+        const supabaseAuth = createClient(
+            Deno.env.get("SUPABASE_URL")!,
+            Deno.env.get("SUPABASE_ANON_KEY")!
+        );
+
+        const { data: authData, error: authError } =
+            await supabaseAuth.auth.getUser(token);
+
+        if (authError || !authData.user) {
+            return responder({ error: "Sesión inválida o expirada" }, 401);
+        }
+
+        // 3. Crear el cliente administrativo.
         const supabaseAdmin = createClient(
             Deno.env.get("SUPABASE_URL")!,
             Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
         );
 
-        const { error } = await supabaseAdmin.auth.admin.updateUserById(
-            userId,
-            {
-                password,
-            }
-        );
+        // 4. Comprobar que el usuario autenticado sea administrador.
+        const { data: usuarioActual, error: rolError } =
+            await supabaseAdmin
+                .from("usuarios")
+                .select("rol, activo")
+                .eq("id", authData.user.id)
+                .maybeSingle();
 
-        if (error) {
-            console.error("Error actualizando contraseña:", error);
-
-            return new Response(
-                JSON.stringify({
-                    error: error.message,
-                }),
-                {
-                    status: 400,
-                    headers: {
-                        ...corsHeaders,
-                        "Content-Type": "application/json",
-                    },
-                }
+        if (rolError) {
+            console.error("Error verificando permisos");
+            return responder(
+                { error: "No se pudieron verificar los permisos" },
+                500
             );
         }
 
-        return new Response(
-            JSON.stringify({
-                success: true,
-            }),
-            {
-                status: 200,
-                headers: {
-                    ...corsHeaders,
-                    "Content-Type": "application/json",
-                },
-            }
-        );
-    } catch (error) {
-        console.error("Error interno:", error);
+        if (usuarioActual?.rol !== "admin" || usuarioActual.activo !== true) {
+            return responder(
+                { error: "No tienes permisos para realizar esta operación" },
+                403
+            );
+        }
 
-        return new Response(
-            JSON.stringify({
-                error: "Error interno del servidor",
-            }),
-            {
-                status: 500,
-                headers: {
-                    ...corsHeaders,
-                    "Content-Type": "application/json",
-                },
-            }
-        );
+        // 5. Validar los datos recibidos.
+        let body: unknown;
+
+        try {
+            body = await req.json();
+        } catch {
+            return responder(
+                { error: "Los datos enviados no son válidos" },
+                400
+            );
+        }
+
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+            return responder(
+                { error: "Los datos enviados no son válidos" },
+                400
+            );
+        }
+
+        const payload = body as Record<string, unknown>;
+
+        const userId = typeof payload.userId === "string"
+            ? payload.userId.trim()
+            : "";
+
+        const password = typeof payload.password === "string"
+            ? payload.password
+            : "";
+
+        if (
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)
+        ) {
+            return responder({ error: "El usuario seleccionado no es válido" }, 400);
+        }
+
+        if (password.length < 8 || password.length > 72) {
+            return responder(
+                { error: "La contraseña debe tener entre 8 y 72 caracteres" },
+                400
+            );
+        }
+
+        // 6. Actualizar la contraseña del usuario seleccionado.
+        const { error: actualizarError } =
+            await supabaseAdmin.auth.admin.updateUserById(
+                userId,
+                { password }
+            );
+
+        if (actualizarError) {
+            console.error("Error actualizando contraseña");
+            return responder(
+                { error: "No se pudo actualizar la contraseña" },
+                400
+            );
+        }
+
+        return responder({ success: true }, 200);
+
+    } catch {
+        console.error("Error interno al restablecer contraseña");
+        return responder({ error: "Error interno del servidor" }, 500);
     }
 });
